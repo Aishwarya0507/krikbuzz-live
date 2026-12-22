@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DbPool } from './types.js';
+import type { DbClient, DbPool } from './types.js';
 import { hashPassword } from '../auth/password.js';
 
 const TEAM_A = 'Bengaluru Blasters';
@@ -33,6 +33,61 @@ const SQUAD_B = [
   { name: 'Zaid Khan', role: 'bowler', order: 11, runs: 4, wickets: 9, matches: 9 }
 ] as const;
 
+export async function createRoundWithSquads(
+  tx: DbClient,
+  matchId: string,
+  roundNumber: number
+): Promise<string> {
+  const roundId = `round_${matchId}_${roundNumber}`;
+
+  await tx.query(
+    `INSERT INTO rounds (
+       id, match_id, round_number, team_a, team_b,
+       venue, pitch_conditions, weather_conditions, time_context, status
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'live')
+     ON CONFLICT (match_id, round_number) DO NOTHING`,
+    [
+      roundId,
+      matchId,
+      roundNumber,
+      TEAM_A,
+      TEAM_B,
+      'Aurora Stadium, Bengaluru',
+      'Flat batting surface with true bounce and quick outfield',
+      'Clear evening, 24C, light dew expected in second innings',
+      'Night match under floodlights'
+    ]
+  );
+
+  await tx.query(
+    `INSERT INTO innings (id, round_id, innings_number, batting_team, bowling_team, legal_balls, runs, wickets, status)
+     VALUES ($1, $2, 1, $3, $4, 0, 0, 0, 'active')
+     ON CONFLICT (round_id, innings_number) DO NOTHING`,
+    [`${roundId}_inn_1`, roundId, TEAM_A, TEAM_B]
+  );
+
+  for (const p of SQUAD_A) {
+    await tx.query(
+      `INSERT INTO players (id, round_id, team, name, role, batting_order, career_sim_runs, career_sim_wickets, career_sim_matches)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (id) DO NOTHING`,
+      [`${roundId}_a_${p.order}`, roundId, TEAM_A, p.name, p.role, p.order, p.runs, p.wickets, p.matches]
+    );
+  }
+
+  for (const p of SQUAD_B) {
+    await tx.query(
+      `INSERT INTO players (id, round_id, team, name, role, batting_order, career_sim_runs, career_sim_wickets, career_sim_matches)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (id) DO NOTHING`,
+      [`${roundId}_b_${p.order}`, roundId, TEAM_B, p.name, p.role, p.order, p.runs, p.wickets, p.matches]
+    );
+  }
+
+  return roundId;
+}
+
 export async function seedDemoMatch(db: DbPool): Promise<{ matchId: string; roundId: string }> {
   const matchId = process.env.DEMO_MATCH_ID ?? 'demo';
 
@@ -55,49 +110,7 @@ export async function seedDemoMatch(db: DbPool): Promise<{ matchId: string; roun
       [matchId, 'Krikbuzz Premier Cup — Simulated Demo', roundId]
     );
 
-    await tx.query(
-      `INSERT INTO rounds (
-         id, match_id, round_number, team_a, team_b,
-         venue, pitch_conditions, weather_conditions, time_context, status
-       )
-       VALUES ($1, $2, 1, $3, $4, $5, $6, $7, $8, 'live')
-       ON CONFLICT (match_id, round_number) DO NOTHING`,
-      [
-        roundId,
-        matchId,
-        TEAM_A,
-        TEAM_B,
-        'Aurora Stadium, Bengaluru',
-        'Flat batting surface with true bounce and quick outfield',
-        'Clear evening, 24C, light dew expected in second innings',
-        'Night match under floodlights'
-      ]
-    );
-
-    await tx.query(
-      `INSERT INTO innings (id, round_id, innings_number, batting_team, bowling_team, legal_balls, runs, wickets, status)
-       VALUES ($1, $2, 1, $3, $4, 0, 0, 0, 'active')
-       ON CONFLICT (round_id, innings_number) DO NOTHING`,
-      [`${roundId}_inn_1`, roundId, TEAM_A, TEAM_B]
-    );
-
-    for (const p of SQUAD_A) {
-      await tx.query(
-        `INSERT INTO players (id, round_id, team, name, role, batting_order, career_sim_runs, career_sim_wickets, career_sim_matches)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (id) DO NOTHING`,
-        [`${roundId}_a_${p.order}`, roundId, TEAM_A, p.name, p.role, p.order, p.runs, p.wickets, p.matches]
-      );
-    }
-
-    for (const p of SQUAD_B) {
-      await tx.query(
-        `INSERT INTO players (id, round_id, team, name, role, batting_order, career_sim_runs, career_sim_wickets, career_sim_matches)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (id) DO NOTHING`,
-        [`${roundId}_b_${p.order}`, roundId, TEAM_B, p.name, p.role, p.order, p.runs, p.wickets, p.matches]
-      );
-    }
+    await createRoundWithSquads(tx, matchId, 1);
   });
 
   return { matchId, roundId };

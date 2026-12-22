@@ -131,7 +131,7 @@ describe('Module 02 — Database, Accounts, Roles & Sessions', () => {
       .send({ batterRuns: 1 });
     expect(fanRes.status).toBe(403);
 
-    // Admin -> passes auth & role guard (501 placeholder until Module 03)
+    // Admin -> passes auth & role guard and simulates delivery (201)
     const adminLogin = await request(app).post('/api/auth/login').send({
       email: 'admin@krikbuzz.local',
       password: 'AdminSecret123!'
@@ -143,6 +143,6 @@ describe('Module 02 — Database, Accounts, Roles & Sessions', () => {
       .post('/api/matches/demo/simulate')
       .set('Authorization', `Bearer ${adminLogin.body.token}`)
       .send({ batterRuns: 1 });
-    expect(adminRes.status).toBe(501);
+    expect(adminRes.status).toBe(201);
   });
 });

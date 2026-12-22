@@ -1,10 +1,20 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import type { ApiError, HealthResponse } from '@krikbuzz/shared';
+import {
+  SimulateDeliveryRequestSchema,
+  type ApiError,
+  type BallEvent,
+  type HealthResponse
+} from '@krikbuzz/shared';
 import type { DbPool } from './db/types.js';
 import { createAuthRouter } from './routes/auth.js';
 import { requireAuth, requireRole } from './auth/middleware.js';
+import {
+  applyDeliveryTransaction,
+  InvalidDeliveryError,
+  MatchNotFoundError
+} from './services/scoringPipeline.js';
 
 export interface AppDependencies {
   db?: DbPool;
@@ -39,20 +49,44 @@ export function createApp(deps: AppDependencies = {}) {
   });
 
   if (deps.db) {
-    app.use('/api/auth', createAuthRouter(deps.db));
+    const db = deps.db;
+    app.use('/api/auth', createAuthRouter(db));
 
-    // Admin-only guard verified in Module 02; scoring pipeline wired in Module 03
     app.post(
       '/api/matches/:id/simulate',
       requireAuth,
       requireRole('admin'),
-      (_req: Request, res: Response<ApiError>) => {
-        res.status(501).json({
-          error: {
-            code: 'NOT_IMPLEMENTED',
-            message: 'Simulation pipeline will be enabled in Module 03'
+      async (req: Request<{ id: string }>, res: Response<{ ball: BallEvent } | ApiError>, next: NextFunction) => {
+        const parsed = SimulateDeliveryRequestSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Invalid simulation delivery payload',
+              details: parsed.error.flatten()
+            }
+          });
+          return;
+        }
+
+        try {
+          const result = await applyDeliveryTransaction(db, req.params.id, parsed.data, 'admin');
+          res.status(201).json({ ball: result.ball });
+        } catch (err) {
+          if (err instanceof MatchNotFoundError) {
+            res.status(404).json({
+              error: { code: 'MATCH_NOT_FOUND', message: err.message }
+            });
+            return;
           }
-        });
+          if (err instanceof InvalidDeliveryError) {
+            res.status(400).json({
+              error: { code: 'INVALID_DELIVERY', message: err.message }
+            });
+            return;
+          }
+          next(err);
+        }
       }
     );
   }

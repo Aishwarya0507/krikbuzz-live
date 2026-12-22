@@ -2,9 +2,11 @@ import { createApp } from './app.js';
 import { createPgPool } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { bootstrapAdmin, seedDemoMatch } from './db/seed.js';
+import { SimulatorRunner } from './services/simulator.js';
 
 const port = Number(process.env.PORT ?? 3001);
 const databaseUrl = process.env.DATABASE_URL;
+const processRole = process.env.PROCESS_ROLE ?? 'web';
 
 async function main() {
   const db = databaseUrl ? createPgPool(databaseUrl) : undefined;
@@ -21,8 +23,17 @@ async function main() {
     }
   }
 
-  const app = createApp({ db });
+  if (processRole === 'simulator') {
+    if (!db) {
+      throw new Error('DATABASE_URL is required for simulator role');
+    }
+    const runner = new SimulatorRunner(db);
+    runner.start();
+    console.log('[krikbuzz-simulator] running exclusive 2s simulation loop');
+    return;
+  }
 
+  const app = createApp({ db });
   app.listen(port, () => {
     console.log(`[krikbuzz-api] listening on http://localhost:${port}`);
   });

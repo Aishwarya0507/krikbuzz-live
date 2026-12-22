@@ -11,6 +11,8 @@ import {
   type HealthResponse
 } from '@krikbuzz/shared';
 import type { DbPool } from './db/types.js';
+import type { AiProvider } from './ai/provider.js';
+import { createAskRouter } from './routes/ask.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
@@ -23,6 +25,7 @@ import {
 
 export interface AppDependencies {
   db?: DbPool;
+  aiProvider?: AiProvider | null;
   webDistDir?: string;
 }
 
@@ -61,6 +64,7 @@ export function createApp(deps: AppDependencies = {}) {
     app.use('/api/auth', createAuthRouter(db));
     app.use('/api/matches', createMatchesRouter(db));
     app.use('/api/matches', createPredictionsRouter(db));
+    app.use('/api/matches', createAskRouter(db, deps.aiProvider ?? null));
 
     app.post(
       '/api/matches/:id/simulate',

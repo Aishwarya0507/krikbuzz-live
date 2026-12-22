@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BallEvent, LeaderboardEntry, WsServerMessage } from '@krikbuzz/shared';
+import type { InningsSummaryItem } from '../components/AskTab.js';
 import {
   applyBallToStream,
   applyCommentaryToStream,
@@ -27,6 +28,7 @@ export function useMatchStream(matchId = 'demo') {
   const [error, setError] = useState<string | null>(null);
   const [manualOffline, setManualOffline] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [summaries, setSummaries] = useState<InningsSummaryItem[]>([]);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -102,6 +104,13 @@ export function useMatchStream(matchId = 'demo') {
         );
       } else if (msg.type === 'leaderboard') {
         setLeaderboard(msg.leaderboard);
+      } else if (msg.type === 'innings_summary') {
+        setSummaries((prev) => {
+          const filtered = prev.filter(
+            (s) => !(s.roundId === msg.roundId && s.innings === msg.innings)
+          );
+          return [{ roundId: msg.roundId, innings: msg.innings, highlights: msg.highlights }, ...filtered].slice(0, 2);
+        });
       }
     };
 
@@ -195,6 +204,8 @@ export function useMatchStream(matchId = 'demo') {
     manualOffline,
     leaderboard,
     setLeaderboard,
+    summaries,
+    setSummaries,
     toggleSimulatedOffline,
     dismissReceipt
   };

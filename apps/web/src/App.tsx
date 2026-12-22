@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AskTab } from './components/AskTab.js';
 import { AuthModal } from './components/AuthModal.js';
 import { LiveFeedTab } from './components/LiveFeedTab.js';
 import { PredictTab } from './components/PredictTab.js';
@@ -133,9 +134,11 @@ export function App() {
             )}
 
             {activeTab === 'ask' && (
-              <div className="empty-card">
-                Evidence-backed Ask the Match will be enabled in <strong>Module 08</strong>.
-              </div>
+              <AskTab
+                matchId={stream.match.id}
+                summaries={stream.summaries}
+                onSummariesLoaded={stream.setSummaries}
+              />
             )}
           </>
         ) : (

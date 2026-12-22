@@ -1,4 +1,7 @@
 import { createServer } from 'node:http';
+import { createAiProviderFromEnv } from './ai/provider.js';
+import { AiCommentaryWorker } from './ai/commentaryWorker.js';
+import { InningsHighlightsWorker } from './ai/highlightsWorker.js';
 import { createApp } from './app.js';
 import { createPgPool } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
@@ -48,18 +51,28 @@ async function main() {
   }
 
   const pubsub = redisUrl ? createRedisPubSub(redisUrl) : createInMemoryPubSub();
-  const app = createApp({ db });
+  const aiProvider = createAiProviderFromEnv();
+  const app = createApp({ db, aiProvider });
   const server = createServer(app);
 
   let hub: WsHub | null = null;
   let dispatcher: OutboxDispatcher | null = null;
   let inlineSimulator: SimulatorRunner | null = null;
+  let aiWorker: AiCommentaryWorker | null = null;
+  let highlightsWorker: InningsHighlightsWorker | null = null;
 
   if (db) {
     hub = new WsHub(server, db, pubsub);
     if (processRole === 'worker' || processRole === 'web') {
       dispatcher = new OutboxDispatcher(db, pubsub);
       dispatcher.start();
+    }
+    if (processRole === 'worker' || process.env.ENABLE_INLINE_AI_WORKER === 'true') {
+      aiWorker = new AiCommentaryWorker(db, aiProvider);
+      aiWorker.start();
+      highlightsWorker = new InningsHighlightsWorker(db, aiProvider);
+      highlightsWorker.start();
+      console.log('[krikbuzz-api] AI commentary & highlights workers enabled');
     }
     if (process.env.ENABLE_INLINE_SIMULATOR === 'true') {
       inlineSimulator = new SimulatorRunner(db);
@@ -73,6 +86,8 @@ async function main() {
   });
 
   const shutdown = async () => {
+    highlightsWorker?.stop();
+    aiWorker?.stop();
     inlineSimulator?.stop();
     dispatcher?.stop();
     await hub?.close();

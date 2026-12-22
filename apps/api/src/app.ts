@@ -9,6 +9,7 @@ import {
 } from '@krikbuzz/shared';
 import type { DbPool } from './db/types.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createMatchesRouter } from './routes/matches.js';
 import { requireAuth, requireRole } from './auth/middleware.js';
 import {
   applyDeliveryTransaction,
@@ -51,6 +52,7 @@ export function createApp(deps: AppDependencies = {}) {
   if (deps.db) {
     const db = deps.db;
     app.use('/api/auth', createAuthRouter(db));
+    app.use('/api/matches', createMatchesRouter(db));
 
     app.post(
       '/api/matches/:id/simulate',

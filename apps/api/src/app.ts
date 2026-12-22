@@ -14,8 +14,10 @@ import type { DbPool } from './db/types.js';
 import type { AiProvider } from './ai/provider.js';
 import { createAskRouter } from './routes/ask.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createChatRouter } from './routes/chat.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
+import { InMemorySlidingWindowRateLimiter, type RateLimiter } from './services/rateLimiter.js';
 import { requireAuth, requireRole } from './auth/middleware.js';
 import {
   applyDeliveryTransaction,
@@ -26,6 +28,8 @@ import {
 export interface AppDependencies {
   db?: DbPool;
   aiProvider?: AiProvider | null;
+  rateLimiter?: RateLimiter;
+  allowLocalModerationFallback?: boolean;
   webDistDir?: string;
 }
 
@@ -61,10 +65,17 @@ export function createApp(deps: AppDependencies = {}) {
 
   if (deps.db) {
     const db = deps.db;
+    const rateLimiter = deps.rateLimiter ?? new InMemorySlidingWindowRateLimiter();
     app.use('/api/auth', createAuthRouter(db));
     app.use('/api/matches', createMatchesRouter(db));
     app.use('/api/matches', createPredictionsRouter(db));
     app.use('/api/matches', createAskRouter(db, deps.aiProvider ?? null));
+    app.use(
+      '/api/matches',
+      createChatRouter(db, deps.aiProvider ?? null, rateLimiter, {
+        allowLocalModerationFallback: deps.allowLocalModerationFallback
+      })
+    );
 
     app.post(
       '/api/matches/:id/simulate',

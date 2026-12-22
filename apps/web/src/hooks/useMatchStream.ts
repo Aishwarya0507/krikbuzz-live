@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BallEvent, LeaderboardEntry, WsServerMessage } from '@krikbuzz/shared';
+import type { BallEvent, ChatMessage, LeaderboardEntry, WsServerMessage } from '@krikbuzz/shared';
 import type { InningsSummaryItem } from '../components/AskTab.js';
 import {
   applyBallToStream,
@@ -29,6 +29,7 @@ export function useMatchStream(matchId = 'demo') {
   const [manualOffline, setManualOffline] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [summaries, setSummaries] = useState<InningsSummaryItem[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -104,6 +105,11 @@ export function useMatchStream(matchId = 'demo') {
         );
       } else if (msg.type === 'leaderboard') {
         setLeaderboard(msg.leaderboard);
+      } else if (msg.type === 'chat') {
+        setChatMessages((prev) => {
+          if (prev.some((m) => m.id === msg.message.id)) return prev;
+          return [...prev, msg.message].slice(-100);
+        });
       } else if (msg.type === 'innings_summary') {
         setSummaries((prev) => {
           const filtered = prev.filter(
@@ -206,6 +212,8 @@ export function useMatchStream(matchId = 'demo') {
     setLeaderboard,
     summaries,
     setSummaries,
+    chatMessages,
+    setChatMessages,
     toggleSimulatedOffline,
     dismissReceipt
   };

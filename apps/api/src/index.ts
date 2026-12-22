@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { Redis } from 'ioredis';
 import { createAiProviderFromEnv } from './ai/provider.js';
 import { AiCommentaryWorker } from './ai/commentaryWorker.js';
 import { InningsHighlightsWorker } from './ai/highlightsWorker.js';
@@ -11,6 +12,10 @@ import type { DbPool } from './db/types.js';
 import { OutboxDispatcher } from './realtime/outboxDispatcher.js';
 import { createInMemoryPubSub, createRedisPubSub } from './realtime/pubsub.js';
 import { WsHub } from './realtime/wsHub.js';
+import {
+  InMemorySlidingWindowRateLimiter,
+  RedisSlidingWindowRateLimiter
+} from './services/rateLimiter.js';
 import { SimulatorRunner } from './services/simulator.js';
 
 const port = Number(process.env.PORT ?? 3001);
@@ -51,8 +56,12 @@ async function main() {
   }
 
   const pubsub = redisUrl ? createRedisPubSub(redisUrl) : createInMemoryPubSub();
+  const rateLimitRedis = redisUrl ? new Redis(redisUrl, { maxRetriesPerRequest: 2 }) : null;
+  const rateLimiter = rateLimitRedis
+    ? new RedisSlidingWindowRateLimiter(rateLimitRedis)
+    : new InMemorySlidingWindowRateLimiter();
   const aiProvider = createAiProviderFromEnv();
-  const app = createApp({ db, aiProvider });
+  const app = createApp({ db, aiProvider, rateLimiter });
   const server = createServer(app);
 
   let hub: WsHub | null = null;
@@ -92,6 +101,7 @@ async function main() {
     dispatcher?.stop();
     await hub?.close();
     await pubsub.close();
+    await rateLimitRedis?.quit();
     await db?.close();
     server.close();
   };

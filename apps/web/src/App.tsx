@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AskTab } from './components/AskTab.js';
 import { AuthModal } from './components/AuthModal.js';
+import { ChatTab } from './components/ChatTab.js';
 import { LiveFeedTab } from './components/LiveFeedTab.js';
 import { PredictTab } from './components/PredictTab.js';
 import { ScoreboardHero } from './components/ScoreboardHero.js';
@@ -13,6 +14,7 @@ type TabKey = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('live');
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | null>(null);
+  const [chatDraft, setChatDraft] = useState('');
 
   const auth = useAuth();
   const stream = useMatchStream('demo');
@@ -128,9 +130,16 @@ export function App() {
             )}
 
             {activeTab === 'chat' && (
-              <div className="empty-card">
-                Moderated fan chat will be enabled in <strong>Module 09</strong>.
-              </div>
+              <ChatTab
+                matchId={stream.match.id}
+                user={auth.user}
+                token={auth.token}
+                messages={stream.chatMessages}
+                draft={chatDraft}
+                onDraftChange={setChatDraft}
+                onMessagesLoaded={stream.setChatMessages}
+                onRequireAuth={() => setAuthModalMode('login')}
+              />
             )}
 
             {activeTab === 'ask' && (

@@ -2,7 +2,9 @@ import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { createPgPool } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
+import { createPglitePool } from './db/pgliteClient.js';
 import { bootstrapAdmin, seedDemoMatch } from './db/seed.js';
+import type { DbPool } from './db/types.js';
 import { OutboxDispatcher } from './realtime/outboxDispatcher.js';
 import { createInMemoryPubSub, createRedisPubSub } from './realtime/pubsub.js';
 import { WsHub } from './realtime/wsHub.js';
@@ -12,9 +14,16 @@ const port = Number(process.env.PORT ?? 3001);
 const databaseUrl = process.env.DATABASE_URL;
 const redisUrl = process.env.REDIS_URL;
 const processRole = process.env.PROCESS_ROLE ?? 'web';
+const usePglite = process.env.USE_PGLITE === 'true';
 
 async function main() {
-  const db = databaseUrl ? createPgPool(databaseUrl) : undefined;
+  let db: DbPool | undefined;
+  if (usePglite) {
+    db = await createPglitePool();
+    console.log('[krikbuzz-api] using in-process PGlite preview database');
+  } else if (databaseUrl) {
+    db = createPgPool(databaseUrl);
+  }
 
   if (db) {
     await runMigrations(db);
@@ -30,7 +39,7 @@ async function main() {
 
   if (processRole === 'simulator') {
     if (!db) {
-      throw new Error('DATABASE_URL is required for simulator role');
+      throw new Error('DATABASE_URL or USE_PGLITE=true is required for simulator role');
     }
     const runner = new SimulatorRunner(db);
     runner.start();
@@ -44,12 +53,18 @@ async function main() {
 
   let hub: WsHub | null = null;
   let dispatcher: OutboxDispatcher | null = null;
+  let inlineSimulator: SimulatorRunner | null = null;
 
   if (db) {
     hub = new WsHub(server, db, pubsub);
     if (processRole === 'worker' || processRole === 'web') {
       dispatcher = new OutboxDispatcher(db, pubsub);
       dispatcher.start();
+    }
+    if (process.env.ENABLE_INLINE_SIMULATOR === 'true') {
+      inlineSimulator = new SimulatorRunner(db);
+      inlineSimulator.start();
+      console.log('[krikbuzz-api] inline 2s simulator enabled');
     }
   }
 
@@ -58,6 +73,7 @@ async function main() {
   });
 
   const shutdown = async () => {
+    inlineSimulator?.stop();
     dispatcher?.stop();
     await hub?.close();
     await pubsub.close();

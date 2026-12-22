@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -19,7 +22,10 @@ import {
 
 export interface AppDependencies {
   db?: DbPool;
+  webDistDir?: string;
 }
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export function createApp(deps: AppDependencies = {}) {
   const app = express();
@@ -91,6 +97,24 @@ export function createApp(deps: AppDependencies = {}) {
         }
       }
     );
+  }
+
+  const candidateWebDists = [
+    deps.webDistDir,
+    join(__dirname, '../../web/dist'),
+    join(__dirname, '../../../apps/web/dist'),
+    join(process.cwd(), 'apps/web/dist')
+  ].filter((p): p is string => Boolean(p));
+  const webDist = candidateWebDists.find((p) => existsSync(p));
+  if (process.env.SERVE_WEB === 'true' && webDist) {
+    app.use(express.static(webDist));
+    app.get('*', (req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/ws')) {
+        next();
+        return;
+      }
+      res.sendFile(join(webDist, 'index.html'));
+    });
   }
 
   app.use((_req: Request, res: Response<ApiError>) => {

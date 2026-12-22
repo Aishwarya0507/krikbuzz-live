@@ -1,54 +1,152 @@
-import { useEffect, useState } from 'react';
-import { HealthResponseSchema } from '@krikbuzz/shared';
+import { useState } from 'react';
+import { AuthModal } from './components/AuthModal.js';
+import { LiveFeedTab } from './components/LiveFeedTab.js';
+import { ScoreboardHero } from './components/ScoreboardHero.js';
+import { ScorecardTab } from './components/ScorecardTab.js';
+import { useAuth } from './hooks/useAuth.js';
+import { useMatchStream } from './hooks/useMatchStream.js';
 
-type HealthState = 'checking' | 'ok' | 'unreachable';
+type TabKey = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 
 export function App() {
-  const [health, setHealth] = useState<HealthState>('checking');
+  const [activeTab, setActiveTab] = useState<TabKey>('live');
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!active) return;
-        const parsed = HealthResponseSchema.safeParse(data);
-        setHealth(parsed.success ? 'ok' : 'unreachable');
-      })
-      .catch(() => {
-        if (active) setHealth('unreachable');
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const auth = useAuth();
+  const stream = useMatchStream('demo');
 
   return (
-    <main className="shell">
-      <header className="shell-header">
-        <div className="brand">
-          <span className="brand-dot" aria-hidden="true" />
-          <h1>Krikbuzz Live</h1>
+    <div className="app-root">
+      <header className="top-bar">
+        <div className="top-bar-inner">
+          <div className="brand">
+            <span className={`live-dot status-${stream.status}`} aria-hidden="true" />
+            <h1>Krikbuzz Live</h1>
+          </div>
+
+          <div className="top-actions">
+            <span className={`conn-pill status-${stream.status}`} aria-live="polite">
+              {stream.status === 'live'
+                ? `Live · #${stream.lastAppliedSeq}`
+                : stream.status === 'catching_up'
+                  ? 'Catching up...'
+                  : stream.status === 'reconnecting'
+                    ? 'Reconnecting...'
+                    : stream.status === 'paused_offline'
+                      ? 'Paused offline'
+                      : stream.status === 'loading'
+                        ? 'Loading...'
+                        : 'Offline'}
+            </span>
+
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={stream.toggleSimulatedOffline}
+              title="Test reconnect recovery"
+            >
+              {stream.manualOffline ? 'Reconnect' : 'Go Offline'}
+            </button>
+
+            {auth.user ? (
+              <div className="user-pill">
+                <span>{auth.user.name}</span>
+                <button type="button" className="btn-ghost" onClick={() => void auth.logout()}>
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn-primary-sm"
+                onClick={() => setAuthModalMode('login')}
+              >
+                Sign In
+              </button>
+            )}
+          </div>
         </div>
-        <span className="badge-demo">Simulated demo</span>
       </header>
 
-      <section className="status-card" aria-live="polite">
-        <h2>Module 01 — Foundation Shell</h2>
-        <p>
-          API Health:{' '}
-          <strong className={`health-${health}`}>
-            {health === 'checking'
-              ? 'Checking /api/health...'
-              : health === 'ok'
-                ? 'ok'
-                : 'unreachable (start API server)'}
-          </strong>
-        </p>
-        <p className="muted">
-          Every ball live. Every AI answer backed by match data.
-        </p>
-      </section>
-    </main>
+      <main className="main-container">
+        {stream.error && (
+          <div className="alert-error" role="alert">
+            {stream.error}
+          </div>
+        )}
+
+        {stream.status === 'loading' && !stream.match ? (
+          <div className="loading-card">Loading simulated match demo...</div>
+        ) : stream.match ? (
+          <>
+            <ScoreboardHero match={stream.match} balls={stream.balls} />
+
+            <nav className="tabs-bar" aria-label="Match sections">
+              {(
+                [
+                  ['live', 'Live'],
+                  ['scorecard', 'Scorecard'],
+                  ['predict', 'Predict'],
+                  ['chat', 'Chat'],
+                  ['ask', 'Ask AI']
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`tab-btn ${activeTab === key ? 'active' : ''}`}
+                  onClick={() => setActiveTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+
+            {activeTab === 'live' && (
+              <LiveFeedTab
+                balls={stream.balls}
+                receipt={stream.reconnectReceipt}
+                onDismissReceipt={stream.dismissReceipt}
+              />
+            )}
+
+            {activeTab === 'scorecard' && (
+              <ScorecardTab balls={stream.balls} currentInnings={stream.match.currentInnings} />
+            )}
+
+            {activeTab === 'predict' && (
+              <div className="empty-card">
+                Over predictions &amp; live leaderboard will be enabled in <strong>Module 06</strong>.
+              </div>
+            )}
+
+            {activeTab === 'chat' && (
+              <div className="empty-card">
+                Moderated fan chat will be enabled in <strong>Module 09</strong>.
+              </div>
+            )}
+
+            {activeTab === 'ask' && (
+              <div className="empty-card">
+                Evidence-backed Ask the Match will be enabled in <strong>Module 08</strong>.
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="empty-card">Unable to load match data.</div>
+        )}
+      </main>
+
+      {authModalMode && (
+        <AuthModal
+          initialMode={authModalMode}
+          error={auth.error}
+          onClose={() => setAuthModalMode(null)}
+          onLogin={auth.login}
+          onSignup={auth.signup}
+          onClearError={auth.clearError}
+        />
+      )}
+    </div>
   );
 }

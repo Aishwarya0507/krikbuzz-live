@@ -1,10 +1,12 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DbPool } from './types.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const MIGRATIONS_DIR = join(__dirname, 'migrations');
+const MIGRATIONS_DIR = existsSync(join(__dirname, 'migrations'))
+  ? join(__dirname, 'migrations')
+  : join(__dirname, '../../src/db/migrations');
 
 export async function runMigrations(db: DbPool): Promise<string[]> {
   await db.query(`

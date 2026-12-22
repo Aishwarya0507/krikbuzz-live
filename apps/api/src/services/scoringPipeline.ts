@@ -11,6 +11,11 @@ import {
 } from '@krikbuzz/shared';
 import type { DbClient, DbPool } from '../db/types.js';
 import { createRoundWithSquads } from '../db/seed.js';
+import {
+  getRoundLeaderboard,
+  settleOverPredictions,
+  voidIncompleteOverPredictions
+} from './predictionService.js';
 
 export class MatchNotFoundError extends Error {
   constructor(matchId: string) {
@@ -227,11 +232,12 @@ export async function applyDeliveryTransaction(
 
     // Lock over on first delivery (even wide/no-ball) and settle at 6 legal balls
     const totalDeliveryRuns = ball.batterRuns + ball.extrasRuns;
-    const existingOver = await tx.query<{ id: string }>(
-      `SELECT id FROM overs WHERE round_id = $1 AND innings_number = $2 AND over_number = $3 FOR UPDATE`,
+    const existingOver = await tx.query<{ id: string; total_runs: number }>(
+      `SELECT id, total_runs FROM overs WHERE round_id = $1 AND innings_number = $2 AND over_number = $3 FOR UPDATE`,
       [round.id, ball.innings, ball.over]
     );
 
+    let overTotalRuns = totalDeliveryRuns;
     if (!existingOver.rows[0]) {
       await tx.query(
         `INSERT INTO overs (id, round_id, innings_number, over_number, status, first_seq, completion_seq, total_runs)
@@ -248,6 +254,7 @@ export async function applyDeliveryTransaction(
         ]
       );
     } else {
+      overTotalRuns = existingOver.rows[0].total_runs + totalDeliveryRuns;
       await tx.query(
         `UPDATE overs
          SET status = CASE WHEN $2::boolean THEN 'settled' ELSE 'locked' END,
@@ -257,6 +264,39 @@ export async function applyDeliveryTransaction(
          WHERE id = $1`,
         [existingOver.rows[0].id, overCompleted, nextSeq, totalDeliveryRuns]
       );
+    }
+
+    if (overCompleted) {
+      const settledCount = await settleOverPredictions(
+        tx,
+        round.id,
+        ball.innings,
+        ball.over,
+        overTotalRuns
+      );
+      if (settledCount > 0) {
+        const leaderboard = await getRoundLeaderboard(tx, round.id);
+        await tx.query(
+          `INSERT INTO outbox_jobs (id, job_key, job_type, payload_json)
+           VALUES ($1, $2, 'leaderboard_broadcast', $3::jsonb)`,
+          [
+            randomUUID(),
+            `leaderboard_broadcast:${matchId}:${nextSeq}`,
+            JSON.stringify({
+              event: {
+                type: 'leaderboard',
+                matchId,
+                roundId: round.id,
+                leaderboard
+              }
+            })
+          ]
+        );
+      }
+    }
+
+    if (nextState.inningsComplete && !overCompleted) {
+      await voidIncompleteOverPredictions(tx, round.id, ball.innings);
     }
 
     await tx.query(

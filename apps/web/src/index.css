@@ -502,3 +502,118 @@ input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+.predict-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .predict-grid {
+    grid-template-columns: 1.15fr 1fr;
+  }
+}
+
+.panel-card {
+  background: var(--surface-navy);
+  border: 1px solid var(--border-navy);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.panel-card h3,
+.panel-card h4 {
+  margin-top: 0;
+}
+
+.over-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.picked-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--bg-navy);
+  background: var(--accent-teal);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.bucket-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.bucket-btn {
+  min-height: 44px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-navy);
+  background: var(--surface-elevated);
+  color: var(--text-offwhite);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bucket-btn.selected {
+  border-color: var(--accent-teal);
+  background: rgba(20, 184, 166, 0.2);
+  color: var(--accent-teal);
+}
+
+.bucket-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.alert-ok {
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  background: rgba(20, 184, 166, 0.15);
+  border: 1px solid var(--accent-teal);
+  color: var(--accent-teal);
+  font-size: 0.85rem;
+}
+
+.my-preds {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-navy);
+}
+
+.mini-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.mini-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--bg-navy);
+  border-radius: 0.4rem;
+}
+
+.pred-settled {
+  color: var(--accent-teal);
+  font-weight: 700;
+}
+
+.pred-void {
+  color: var(--accent-amber);
+}
+
+.pred-pending {
+  color: var(--text-muted);
+}
+

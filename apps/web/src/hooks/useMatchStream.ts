@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BallEvent, WsServerMessage } from '@krikbuzz/shared';
+import type { BallEvent, LeaderboardEntry, WsServerMessage } from '@krikbuzz/shared';
 import {
   applyBallToStream,
   applyCommentaryToStream,
@@ -26,6 +26,7 @@ export function useMatchStream(matchId = 'demo') {
   const [status, setStatus] = useState<ConnectionStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const [manualOffline, setManualOffline] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -99,6 +100,8 @@ export function useMatchStream(matchId = 'demo') {
         setState((prev) =>
           applyCommentaryToStream(prev, msg.ballSeq, msg.text, msg.status)
         );
+      } else if (msg.type === 'leaderboard') {
+        setLeaderboard(msg.leaderboard);
       }
     };
 
@@ -190,6 +193,8 @@ export function useMatchStream(matchId = 'demo') {
     status,
     error,
     manualOffline,
+    leaderboard,
+    setLeaderboard,
     toggleSimulatedOffline,
     dismissReceipt
   };

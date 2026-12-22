@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AuthModal } from './components/AuthModal.js';
 import { LiveFeedTab } from './components/LiveFeedTab.js';
+import { PredictTab } from './components/PredictTab.js';
 import { ScoreboardHero } from './components/ScoreboardHero.js';
 import { ScorecardTab } from './components/ScorecardTab.js';
 import { useAuth } from './hooks/useAuth.js';
@@ -115,9 +116,14 @@ export function App() {
             )}
 
             {activeTab === 'predict' && (
-              <div className="empty-card">
-                Over predictions &amp; live leaderboard will be enabled in <strong>Module 06</strong>.
-              </div>
+              <PredictTab
+                match={stream.match}
+                user={auth.user}
+                token={auth.token}
+                leaderboard={stream.leaderboard}
+                onLeaderboardLoaded={stream.setLeaderboard}
+                onRequireAuth={() => setAuthModalMode('login')}
+              />
             )}
 
             {activeTab === 'chat' && (

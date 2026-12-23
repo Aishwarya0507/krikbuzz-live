@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AskResponse } from '@krikbuzz/shared';
+import { answerOfflineFromSnapshot } from '../lib/offlineAsk.js';
+import type { FeedBall, MatchViewInfo } from '../lib/streamReducer.js';
 
 export interface InningsSummaryItem {
   roundId: string;
@@ -9,6 +11,10 @@ export interface InningsSummaryItem {
 
 interface AskTabProps {
   matchId: string;
+  match?: MatchViewInfo;
+  balls?: FeedBall[];
+  lastAppliedSeq?: number;
+  isOffline?: boolean;
   summaries: InningsSummaryItem[];
   draft: string;
   onDraftChange: (val: string) => void;
@@ -26,6 +32,10 @@ const SAMPLE_QUESTIONS = [
 
 export function AskTab({
   matchId,
+  match,
+  balls = [],
+  lastAppliedSeq = 0,
+  isOffline = false,
   summaries,
   draft,
   onDraftChange,
@@ -54,6 +64,13 @@ export function AskTab({
     if (!trimmed) return;
     setLoading(true);
     setError(null);
+
+    if (isOffline && match) {
+      setResult(answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq));
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}/ask`, {
         method: 'POST',
@@ -67,7 +84,11 @@ export function AskTab({
         setResult(data as AskResponse);
       }
     } catch {
-      setError('Network error reaching Ask service');
+      if (match) {
+        setResult(answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq));
+      } else {
+        setError('Network error reaching Ask service');
+      }
     } finally {
       setLoading(false);
     }

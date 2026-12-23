@@ -16,6 +16,7 @@ interface PredictTabProps {
   match: MatchViewInfo;
   user: PublicUser | null;
   token: string | null;
+  isOffline?: boolean;
   leaderboard: LeaderboardEntry[];
   onLeaderboardLoaded: (rows: LeaderboardEntry[]) => void;
   onRequireAuth: () => void;
@@ -27,6 +28,7 @@ export function PredictTab({
   match,
   user,
   token,
+  isOffline = false,
   leaderboard,
   onLeaderboardLoaded,
   onRequireAuth
@@ -75,7 +77,7 @@ export function PredictTab({
     : undefined;
 
   const handlePredict = async (bucket: PredictionBucket) => {
-    if (!token || !openOver) return;
+    if (!token || !openOver || isOffline) return;
     setSubmitting(true);
     setFeedback(null);
     try {
@@ -144,7 +146,7 @@ export function PredictTab({
                   key={bucket}
                   type="button"
                   className={`bucket-btn ${existingForOpenOver?.bucket === bucket ? 'selected' : ''}`}
-                  disabled={submitting || Boolean(existingForOpenOver)}
+                  disabled={isOffline || submitting || Boolean(existingForOpenOver)}
                   onClick={() => void handlePredict(bucket)}
                 >
                   {bucket} runs

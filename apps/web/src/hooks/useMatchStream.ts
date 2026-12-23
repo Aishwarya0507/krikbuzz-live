@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BallEvent, ChatMessage, LeaderboardEntry, WsServerMessage } from '@krikbuzz/shared';
 import type { InningsSummaryItem } from '../components/AskTab.js';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from '../lib/offlineStore.js';
 import {
   applyBallToStream,
   applyCommentaryToStream,
@@ -30,6 +31,10 @@ export function useMatchStream(matchId = 'demo') {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [summaries, setSummaries] = useState<InningsSummaryItem[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(null);
+  const [browserOffline, setBrowserOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -62,7 +67,7 @@ export function useMatchStream(matchId = 'demo') {
     if (manualOfflineRef.current) return;
 
     const since = stateRef.current.lastAppliedSeq;
-    const isReconnect = hasConnectedOnceRef.current;
+    const isReconnect = hasConnectedOnceRef.current || since > 0;
     if (isReconnect) {
       isCatchingUpRef.current = true;
       setStatus('catching_up');
@@ -75,6 +80,7 @@ export function useMatchStream(matchId = 'demo') {
       hasConnectedOnceRef.current = true;
       reconnectAttemptRef.current = 0;
       setError(null);
+      setOfflineSavedAt(null);
       setStatus('live');
       // After initial catch-up burst settles, future balls are live
       setTimeout(() => {
@@ -170,18 +176,64 @@ export function useMatchStream(matchId = 'demo') {
         connectSocket();
       } catch (err) {
         if (cancelled) return;
-        setStatus('error');
-        setError(err instanceof Error ? err.message : 'Unable to load match');
+        const cached = await loadOfflineSnapshot(matchId);
+        if (cached) {
+          setState({
+            match: cached.match,
+            balls: cached.balls,
+            lastAppliedSeq: cached.lastAppliedSeq,
+            reconnectReceipt: null
+          });
+          if (cached.leaderboard) setLeaderboard(cached.leaderboard);
+          if (cached.chatMessages) setChatMessages(cached.chatMessages);
+          if (cached.summaries) setSummaries(cached.summaries);
+          setOfflineSavedAt(cached.savedAt);
+          setStatus('paused_offline');
+          setError(null);
+        } else {
+          setStatus('error');
+          setError(err instanceof Error ? err.message : 'Unable to load match');
+        }
       }
     }
 
     void init();
 
+    const onOnline = () => {
+      setBrowserOffline(false);
+      if (!manualOfflineRef.current) {
+        connectSocket();
+      }
+    };
+    const onOffline = () => {
+      setBrowserOffline(true);
+      wsRef.current?.close();
+      setStatus('paused_offline');
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
     return () => {
       cancelled = true;
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
       wsRef.current?.close();
     };
   }, [connectSocket, matchId]);
+
+  useEffect(() => {
+    if (!state.match) return;
+    void saveOfflineSnapshot({
+      matchId,
+      match: state.match,
+      balls: state.balls.slice(-60),
+      lastAppliedSeq: state.lastAppliedSeq,
+      leaderboard,
+      chatMessages: chatMessages.slice(-50),
+      summaries,
+      savedAt: new Date().toISOString()
+    });
+  }, [chatMessages, leaderboard, matchId, state.balls, state.lastAppliedSeq, state.match, summaries]);
 
   const toggleSimulatedOffline = useCallback(() => {
     setManualOffline((prev) => {
@@ -214,6 +266,8 @@ export function useMatchStream(matchId = 'demo') {
     setSummaries,
     chatMessages,
     setChatMessages,
+    offlineSavedAt,
+    isOffline: manualOffline || browserOffline || status === 'paused_offline',
     toggleSimulatedOffline,
     dismissReceipt
   };

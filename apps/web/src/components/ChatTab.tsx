@@ -5,6 +5,7 @@ interface ChatTabProps {
   matchId: string;
   user: PublicUser | null;
   token: string | null;
+  isOffline?: boolean;
   messages: ChatMessage[];
   draft: string;
   onDraftChange: (val: string) => void;
@@ -16,6 +17,7 @@ export function ChatTab({
   matchId,
   user,
   token,
+  isOffline = false,
   messages,
   draft,
   onDraftChange,
@@ -108,8 +110,8 @@ export function ChatTab({
               maxLength={500}
               aria-label="Chat message"
             />
-            <button type="submit" className="btn-primary" disabled={sending || !draft.trim()}>
-              {sending ? 'Sending...' : 'Send'}
+            <button type="submit" className="btn-primary" disabled={isOffline || sending || !draft.trim()}>
+              {isOffline ? 'Offline' : sending ? 'Sending...' : 'Send'}
             </button>
           </form>
         )}

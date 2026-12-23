@@ -791,6 +791,16 @@ input:focus-visible {
   }
 }
 
+.offline-banner {
+  margin-bottom: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.5rem;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid var(--accent-amber);
+  color: #fde68a;
+  font-size: 0.85rem;
+}
+
 
 
 

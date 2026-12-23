@@ -62,9 +62,9 @@ export function App() {
               type="button"
               className="btn-outline"
               onClick={stream.toggleSimulatedOffline}
-              title="Test reconnect recovery"
+              title="Simulate a temporary disconnect to test lossless reconnect recovery"
             >
-              {stream.manualOffline ? 'Reconnect' : 'Go Offline'}
+              {stream.manualOffline ? 'Reconnect' : 'Test Disconnect'}
             </button>
 
             {auth.user ? (
@@ -93,6 +93,16 @@ export function App() {
       </div>
 
       <main id="main-content" className="main-container">
+        {stream.isOffline && (
+          <div className="offline-banner" role="status">
+            <strong>Offline mode:</strong>{' '}
+            {stream.offlineSavedAt
+              ? `Showing cached scorecard saved at ${new Date(stream.offlineSavedAt).toLocaleTimeString()}. `
+              : 'Live connection paused. '}
+            Time-sensitive predictions and chat are disabled until you reconnect.
+          </div>
+        )}
+
         {stream.error && (
           <div className="alert-error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
             <span>{stream.error}</span>
@@ -148,6 +158,7 @@ export function App() {
                   match={stream.match}
                   user={auth.user}
                   token={auth.token}
+                  isOffline={stream.isOffline}
                   leaderboard={stream.leaderboard}
                   onLeaderboardLoaded={stream.setLeaderboard}
                   onRequireAuth={() => setAuthModalMode('login')}
@@ -158,6 +169,7 @@ export function App() {
                   matchId={stream.match.id}
                   user={auth.user}
                   token={auth.token}
+                  isOffline={stream.isOffline}
                   messages={stream.chatMessages}
                   draft={chatDraft}
                   onDraftChange={setChatDraft}
@@ -168,6 +180,10 @@ export function App() {
               {mobileTab === 'ask' && (
                 <AskTab
                   matchId={stream.match.id}
+                  match={stream.match}
+                  balls={stream.balls}
+                  lastAppliedSeq={stream.lastAppliedSeq}
+                  isOffline={stream.isOffline}
                   summaries={stream.summaries}
                   draft={askDraft}
                   onDraftChange={setAskDraft}
@@ -237,6 +253,7 @@ export function App() {
                     match={stream.match}
                     user={auth.user}
                     token={auth.token}
+                    isOffline={stream.isOffline}
                     leaderboard={stream.leaderboard}
                     onLeaderboardLoaded={stream.setLeaderboard}
                     onRequireAuth={() => setAuthModalMode('login')}
@@ -247,6 +264,7 @@ export function App() {
                     matchId={stream.match.id}
                     user={auth.user}
                     token={auth.token}
+                    isOffline={stream.isOffline}
                     messages={stream.chatMessages}
                     draft={chatDraft}
                     onDraftChange={setChatDraft}
@@ -257,6 +275,10 @@ export function App() {
                 {rightTab === 'ask' && (
                   <AskTab
                     matchId={stream.match.id}
+                    match={stream.match}
+                    balls={stream.balls}
+                    lastAppliedSeq={stream.lastAppliedSeq}
+                    isOffline={stream.isOffline}
                     summaries={stream.summaries}
                     draft={askDraft}
                     onDraftChange={setAskDraft}

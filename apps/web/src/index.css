@@ -37,7 +37,7 @@ input:focus-visible {
 }
 
 .top-bar-inner {
-  max-width: 960px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 0.75rem 1rem;
   display: flex;
@@ -106,9 +106,10 @@ input:focus-visible {
 }
 
 .main-container {
-  max-width: 960px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 1rem;
+  overflow-x: hidden;
 }
 
 .hero-card {
@@ -197,6 +198,7 @@ input:focus-visible {
 
 .chips-row {
   margin-top: 0.75rem;
+  min-height: 2rem;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -728,6 +730,67 @@ input:focus-visible {
   font-weight: 700;
   color: var(--accent-teal);
 }
+
+.hero-conditions {
+  margin: 0.15rem 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--accent-teal);
+  color: var(--bg-navy);
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  z-index: 100;
+}
+
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+  border-radius: 0.4rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.desktop-split {
+  display: none;
+}
+
+.mobile-only {
+  display: block;
+}
+
+@media (min-width: 960px) {
+  .mobile-only {
+    display: none;
+  }
+
+  .desktop-split {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .desktop-split .predict-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 
 

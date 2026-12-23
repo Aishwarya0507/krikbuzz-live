@@ -19,6 +19,9 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
           <p className="hero-venue">
             {match.conditions.venue} · {match.conditions.timeContext}
           </p>
+          <p className="hero-conditions">
+            {match.conditions.pitch} · {match.conditions.weather}
+          </p>
         </div>
         <span className="badge-demo">Simulated demo</span>
       </div>

@@ -10,6 +10,8 @@ export interface InningsSummaryItem {
 interface AskTabProps {
   matchId: string;
   summaries: InningsSummaryItem[];
+  draft: string;
+  onDraftChange: (val: string) => void;
   onSummariesLoaded: (items: InningsSummaryItem[]) => void;
 }
 
@@ -22,8 +24,13 @@ const SAMPLE_QUESTIONS = [
   'Who will definitely win?'
 ];
 
-export function AskTab({ matchId, summaries, onSummariesLoaded }: AskTabProps) {
-  const [question, setQuestion] = useState('');
+export function AskTab({
+  matchId,
+  summaries,
+  draft,
+  onDraftChange,
+  onSummariesLoaded
+}: AskTabProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AskResponse | null>(null);
@@ -68,7 +75,7 @@ export function AskTab({ matchId, summaries, onSummariesLoaded }: AskTabProps) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void submitQuestion(question);
+    void submitQuestion(draft);
   };
 
   return (
@@ -82,13 +89,13 @@ export function AskTab({ matchId, summaries, onSummariesLoaded }: AskTabProps) {
         <form onSubmit={handleSubmit} className="ask-form">
           <input
             type="text"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
+            value={draft}
+            onChange={(e) => onDraftChange(e.target.value)}
             placeholder="Ask about score, top scorer, wickets, pitch..."
             maxLength={300}
             aria-label="Ask a question about the match"
           />
-          <button type="submit" className="btn-primary" disabled={loading || !question.trim()}>
+          <button type="submit" className="btn-primary" disabled={loading || !draft.trim()}>
             {loading ? 'Asking...' : 'Ask'}
           </button>
         </form>
@@ -100,7 +107,7 @@ export function AskTab({ matchId, summaries, onSummariesLoaded }: AskTabProps) {
               type="button"
               className="chip-btn"
               onClick={() => {
-                setQuestion(q);
+                onDraftChange(q);
                 void submitQuestion(q);
               }}
             >

@@ -9,18 +9,33 @@ import { ScorecardTab } from './components/ScorecardTab.js';
 import { useAuth } from './hooks/useAuth.js';
 import { useMatchStream } from './hooks/useMatchStream.js';
 
-type TabKey = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
+type MobileTab = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
+type LeftTab = 'live' | 'scorecard';
+type RightTab = 'predict' | 'chat' | 'ask';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('live');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('live');
+  const [leftTab, setLeftTab] = useState<LeftTab>('live');
+  const [rightTab, setRightTab] = useState<RightTab>('predict');
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | null>(null);
   const [chatDraft, setChatDraft] = useState('');
+  const [askDraft, setAskDraft] = useState('');
 
   const auth = useAuth();
   const stream = useMatchStream('demo');
 
+  const latestBall = stream.balls[stream.balls.length - 1];
+  const milestoneAnnouncement =
+    latestBall && (latestBall.dismissalType !== 'none' || latestBall.ballInOver === 6)
+      ? `${stream.match?.battingTeam ?? ''} ${stream.match?.score.runs ?? 0} for ${stream.match?.score.wickets ?? 0} after ${stream.match?.score.oversDisplay ?? '0.0'} overs`
+      : '';
+
   return (
     <div className="app-root">
+      <a href="#main-content" className="skip-link">
+        Skip to match content
+      </a>
+
       <header className="top-bar">
         <div className="top-bar-inner">
           <div className="brand">
@@ -29,7 +44,7 @@ export function App() {
           </div>
 
           <div className="top-actions">
-            <span className={`conn-pill status-${stream.status}`} aria-live="polite">
+            <span className={`conn-pill status-${stream.status}`} role="status">
               {stream.status === 'live'
                 ? `Live · #${stream.lastAppliedSeq}`
                 : stream.status === 'catching_up'
@@ -72,10 +87,18 @@ export function App() {
         </div>
       </header>
 
-      <main className="main-container">
+      {/* Controlled screen-reader announcement only on wickets and end-of-over */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {milestoneAnnouncement}
+      </div>
+
+      <main id="main-content" className="main-container">
         {stream.error && (
-          <div className="alert-error" role="alert">
-            {stream.error}
+          <div className="alert-error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+            <span>{stream.error}</span>
+            <button type="button" className="btn-outline" onClick={() => window.location.reload()}>
+              Reload
+            </button>
           </div>
         )}
 
@@ -85,73 +108,175 @@ export function App() {
           <>
             <ScoreboardHero match={stream.match} balls={stream.balls} />
 
-            <nav className="tabs-bar" aria-label="Match sections">
-              {(
-                [
-                  ['live', 'Live'],
-                  ['scorecard', 'Scorecard'],
-                  ['predict', 'Predict'],
-                  ['chat', 'Chat'],
-                  ['ask', 'Ask AI']
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`tab-btn ${activeTab === key ? 'active' : ''}`}
-                  onClick={() => setActiveTab(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
+            {/* Mobile single-column tabs */}
+            <div className="mobile-only">
+              <nav className="tabs-bar" role="tablist" aria-label="Match sections">
+                {(
+                  [
+                    ['live', 'Live'],
+                    ['scorecard', 'Scorecard'],
+                    ['predict', 'Predict'],
+                    ['chat', 'Chat'],
+                    ['ask', 'Ask AI']
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === key}
+                    className={`tab-btn ${mobileTab === key ? 'active' : ''}`}
+                    onClick={() => setMobileTab(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
 
-            {activeTab === 'live' && (
-              <LiveFeedTab
-                balls={stream.balls}
-                receipt={stream.reconnectReceipt}
-                onDismissReceipt={stream.dismissReceipt}
-              />
-            )}
+              {mobileTab === 'live' && (
+                <LiveFeedTab
+                  balls={stream.balls}
+                  receipt={stream.reconnectReceipt}
+                  onDismissReceipt={stream.dismissReceipt}
+                />
+              )}
+              {mobileTab === 'scorecard' && (
+                <ScorecardTab balls={stream.balls} currentInnings={stream.match.currentInnings} />
+              )}
+              {mobileTab === 'predict' && (
+                <PredictTab
+                  match={stream.match}
+                  user={auth.user}
+                  token={auth.token}
+                  leaderboard={stream.leaderboard}
+                  onLeaderboardLoaded={stream.setLeaderboard}
+                  onRequireAuth={() => setAuthModalMode('login')}
+                />
+              )}
+              {mobileTab === 'chat' && (
+                <ChatTab
+                  matchId={stream.match.id}
+                  user={auth.user}
+                  token={auth.token}
+                  messages={stream.chatMessages}
+                  draft={chatDraft}
+                  onDraftChange={setChatDraft}
+                  onMessagesLoaded={stream.setChatMessages}
+                  onRequireAuth={() => setAuthModalMode('login')}
+                />
+              )}
+              {mobileTab === 'ask' && (
+                <AskTab
+                  matchId={stream.match.id}
+                  summaries={stream.summaries}
+                  draft={askDraft}
+                  onDraftChange={setAskDraft}
+                  onSummariesLoaded={stream.setSummaries}
+                />
+              )}
+            </div>
 
-            {activeTab === 'scorecard' && (
-              <ScorecardTab balls={stream.balls} currentInnings={stream.match.currentInnings} />
-            )}
+            {/* Desktop side-by-side layout */}
+            <div className="desktop-split">
+              <div>
+                <nav className="tabs-bar" role="tablist" aria-label="Feed and scorecard">
+                  {(
+                    [
+                      ['live', 'Live Feed'],
+                      ['scorecard', 'Scorecard']
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={leftTab === key}
+                      className={`tab-btn ${leftTab === key ? 'active' : ''}`}
+                      onClick={() => setLeftTab(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
 
-            {activeTab === 'predict' && (
-              <PredictTab
-                match={stream.match}
-                user={auth.user}
-                token={auth.token}
-                leaderboard={stream.leaderboard}
-                onLeaderboardLoaded={stream.setLeaderboard}
-                onRequireAuth={() => setAuthModalMode('login')}
-              />
-            )}
+                {leftTab === 'live' ? (
+                  <LiveFeedTab
+                    balls={stream.balls}
+                    receipt={stream.reconnectReceipt}
+                    onDismissReceipt={stream.dismissReceipt}
+                  />
+                ) : (
+                  <ScorecardTab balls={stream.balls} currentInnings={stream.match.currentInnings} />
+                )}
+              </div>
 
-            {activeTab === 'chat' && (
-              <ChatTab
-                matchId={stream.match.id}
-                user={auth.user}
-                token={auth.token}
-                messages={stream.chatMessages}
-                draft={chatDraft}
-                onDraftChange={setChatDraft}
-                onMessagesLoaded={stream.setChatMessages}
-                onRequireAuth={() => setAuthModalMode('login')}
-              />
-            )}
+              <div>
+                <nav className="tabs-bar" role="tablist" aria-label="Predict, chat, and AI">
+                  {(
+                    [
+                      ['predict', 'Predict & Ranks'],
+                      ['chat', 'Fan Chat'],
+                      ['ask', 'Ask AI']
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={rightTab === key}
+                      className={`tab-btn ${rightTab === key ? 'active' : ''}`}
+                      onClick={() => setRightTab(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
 
-            {activeTab === 'ask' && (
-              <AskTab
-                matchId={stream.match.id}
-                summaries={stream.summaries}
-                onSummariesLoaded={stream.setSummaries}
-              />
-            )}
+                {rightTab === 'predict' && (
+                  <PredictTab
+                    match={stream.match}
+                    user={auth.user}
+                    token={auth.token}
+                    leaderboard={stream.leaderboard}
+                    onLeaderboardLoaded={stream.setLeaderboard}
+                    onRequireAuth={() => setAuthModalMode('login')}
+                  />
+                )}
+                {rightTab === 'chat' && (
+                  <ChatTab
+                    matchId={stream.match.id}
+                    user={auth.user}
+                    token={auth.token}
+                    messages={stream.chatMessages}
+                    draft={chatDraft}
+                    onDraftChange={setChatDraft}
+                    onMessagesLoaded={stream.setChatMessages}
+                    onRequireAuth={() => setAuthModalMode('login')}
+                  />
+                )}
+                {rightTab === 'ask' && (
+                  <AskTab
+                    matchId={stream.match.id}
+                    summaries={stream.summaries}
+                    draft={askDraft}
+                    onDraftChange={setAskDraft}
+                    onSummariesLoaded={stream.setSummaries}
+                  />
+                )}
+              </div>
+            </div>
           </>
         ) : (
-          <div className="empty-card">Unable to load match data.</div>
+          <div className="empty-card">
+            <p>Unable to load match data.</p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => window.location.reload()}
+            >
+              Retry
+            </button>
+          </div>
         )}
       </main>
 

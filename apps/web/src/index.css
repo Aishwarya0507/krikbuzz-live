@@ -801,6 +801,20 @@ input:focus-visible {
   font-size: 0.85rem;
 }
 
+.voice-active {
+  border-color: var(--accent-red);
+  color: #fca5a5;
+}
+
+.voice-status {
+  margin-bottom: 0.65rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.45rem;
+  background: rgba(20, 184, 166, 0.12);
+  border: 1px solid var(--accent-teal);
+  font-size: 0.82rem;
+}
+
 
 
 

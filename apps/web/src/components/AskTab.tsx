@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { AskResponse } from '@krikbuzz/shared';
+import { useVoiceAsk } from '../hooks/useVoiceAsk.js';
 import { answerOfflineFromSnapshot } from '../lib/offlineAsk.js';
 import type { FeedBall, MatchViewInfo } from '../lib/streamReducer.js';
 
@@ -59,40 +60,48 @@ export function AskTab({
       });
   }, [matchId, onSummariesLoaded]);
 
-  const submitQuestion = async (q: string) => {
-    const trimmed = q.trim();
-    if (!trimmed) return;
-    setLoading(true);
-    setError(null);
+  const submitQuestion = useCallback(
+    async (q: string) => {
+      const trimmed = q.trim();
+      if (!trimmed) return;
+      setLoading(true);
+      setError(null);
 
-    if (isOffline && match) {
-      setResult(answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq));
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}/ask`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: trimmed })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data?.error?.message ?? 'Unable to answer question');
-      } else {
-        setResult(data as AskResponse);
-      }
-    } catch {
-      if (match) {
+      if (isOffline && match) {
         setResult(answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq));
-      } else {
-        setError('Network error reaching Ask service');
+        setLoading(false);
+        return;
       }
-    } finally {
-      setLoading(false);
-    }
-  };
+
+      try {
+        const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: trimmed })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data?.error?.message ?? 'Unable to answer question');
+        } else {
+          setResult(data as AskResponse);
+        }
+      } catch {
+        if (match) {
+          setResult(answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq));
+        } else {
+          setError('Network error reaching Ask service');
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [balls, isOffline, lastAppliedSeq, match, matchId]
+  );
+
+  const voice = useVoiceAsk((spokenText) => {
+    onDraftChange(spokenText);
+    void submitQuestion(spokenText);
+  });
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -116,10 +125,39 @@ export function AskTab({
             maxLength={300}
             aria-label="Ask a question about the match"
           />
+          {voice.supported && (
+            <button
+              type="button"
+              className={`btn-outline ${voice.listening ? 'voice-active' : ''}`}
+              onClick={voice.listening ? voice.stopListening : voice.startListening}
+              aria-pressed={voice.listening}
+              title="Ask using microphone"
+            >
+              {voice.listening ? 'Stop Mic' : 'Voice'}
+            </button>
+          )}
           <button type="submit" className="btn-primary" disabled={loading || !draft.trim()}>
             {loading ? 'Asking...' : 'Ask'}
           </button>
         </form>
+
+        {!voice.supported && (
+          <p className="muted-inline" style={{ fontSize: '0.78rem', marginTop: '-0.35rem' }}>
+            Voice input is unavailable in this browser; text Ask is ready.
+          </p>
+        )}
+
+        {voice.listening && (
+          <div className="voice-status" role="status">
+            Listening... {voice.transcript ? `"${voice.transcript}"` : 'Speak your question'}
+          </div>
+        )}
+
+        {voice.voiceError && (
+          <div className="alert-error" role="alert" style={{ marginBottom: '0.65rem' }}>
+            {voice.voiceError}
+          </div>
+        )}
 
         <div className="quick-chips">
           {SAMPLE_QUESTIONS.map((q) => (
@@ -149,15 +187,43 @@ export function AskTab({
               <span className="snapshot-pill">
                 As of ball #{result.asOfSeq ?? 0}
               </span>
-              {result.evidence && result.evidence.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => setShowEvidence((v) => !v)}
-                >
-                  {showEvidence ? 'Hide evidence' : 'Show evidence'}
-                </button>
-              )}
+              <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                {voice.ttsSupported && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() =>
+                        voice.speaking
+                          ? voice.stopSpeaking()
+                          : voice.speakAnswer(result.answer)
+                      }
+                      disabled={voice.muted && !voice.speaking}
+                    >
+                      {voice.speaking ? 'Stop' : 'Read aloud'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => {
+                        if (!voice.muted && voice.speaking) voice.stopSpeaking();
+                        voice.setMuted((m) => !m);
+                      }}
+                    >
+                      {voice.muted ? 'Unmute' : 'Mute'}
+                    </button>
+                  </>
+                )}
+                {result.evidence && result.evidence.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setShowEvidence((v) => !v)}
+                  >
+                    {showEvidence ? 'Hide evidence' : 'Show evidence'}
+                  </button>
+                )}
+              </div>
             </div>
             <p className="ask-answer-text">{result.answer}</p>
 

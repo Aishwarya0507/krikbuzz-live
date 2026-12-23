@@ -63,6 +63,19 @@ export function createApp(deps: AppDependencies = {}) {
     res.status(200).json({ status: 'ok' });
   });
 
+  app.get('/api/ready', async (_req: Request, res: Response) => {
+    if (!deps.db) {
+      res.status(503).json({ status: 'not_ready', db: 'unconfigured' });
+      return;
+    }
+    try {
+      await deps.db.query('SELECT 1');
+      res.status(200).json({ status: 'ready', db: 'ok' });
+    } catch {
+      res.status(503).json({ status: 'not_ready', db: 'error' });
+    }
+  });
+
   if (deps.db) {
     const db = deps.db;
     const rateLimiter = deps.rateLimiter ?? new InMemorySlidingWindowRateLimiter();

@@ -28,5 +28,65 @@ services:
       timeout: 3s
       retries: 5
 
+  api-1:
+    build: .
+    profiles: ["cluster"]
+    environment:
+      PORT: 3001
+      PROCESS_ROLE: web
+      SERVE_WEB: "true"
+      DATABASE_URL: postgresql://krikbuzz:krikbuzz_dev@postgres:5432/krikbuzz
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-cluster-secret-change-in-prod}
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api-2:
+    build: .
+    profiles: ["cluster"]
+    environment:
+      PORT: 3002
+      PROCESS_ROLE: web
+      SERVE_WEB: "true"
+      DATABASE_URL: postgresql://krikbuzz:krikbuzz_dev@postgres:5432/krikbuzz
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-cluster-secret-change-in-prod}
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  simulator:
+    build: .
+    profiles: ["cluster"]
+    environment:
+      PROCESS_ROLE: simulator
+      DATABASE_URL: postgresql://krikbuzz:krikbuzz_dev@postgres:5432/krikbuzz
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build: .
+    profiles: ["cluster"]
+    environment:
+      PROCESS_ROLE: worker
+      DATABASE_URL: postgresql://krikbuzz:krikbuzz_dev@postgres:5432/krikbuzz
+      REDIS_URL: redis://redis:6379
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   krikbuzz_pgdata:

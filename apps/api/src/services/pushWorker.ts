@@ -1,5 +1,9 @@
-import webpush from 'web-push';
+import { createRequire } from 'node:module';
+import type * as WebPushTypes from 'web-push';
 import type { DbPool } from '../db/types.js';
+
+const require = createRequire(import.meta.url);
+const webpush = require('web-push') as typeof WebPushTypes;
 
 export interface PushSubscriptionTarget {
   id: string;

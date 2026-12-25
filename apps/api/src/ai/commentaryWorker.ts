@@ -129,7 +129,7 @@ export class AiCommentaryWorker {
       hasActiveViewers?: () => boolean;
     }
   ) {
-    this.maxRetries = options?.maxRetries ?? Number(process.env.AI_MAX_RETRIES ?? 3);
+    this.maxRetries = options?.maxRetries ?? Number(process.env.AI_MAX_RETRIES ?? 1);
     this.model =
       options?.model ??
       process.env.AI_COMMENTARY_MODEL ??
@@ -137,7 +137,7 @@ export class AiCommentaryWorker {
     this.hasActiveViewers = options?.hasActiveViewers;
   }
 
-  async processNextBatch(limit = 5): Promise<number> {
+  async processNextBatch(limit = 4): Promise<number> {
     const jobs = await this.db.withTransaction(async (tx) => {
       const res = await tx.query<{
         id: string;
@@ -149,7 +149,7 @@ export class AiCommentaryWorker {
          WHERE status = 'pending'
            AND job_type = 'ai_commentary'
            AND next_attempt_at <= NOW()
-         ORDER BY created_at ASC
+         ORDER BY created_at DESC
          LIMIT $1
          FOR UPDATE SKIP LOCKED`,
         [limit]
@@ -166,9 +166,9 @@ export class AiCommentaryWorker {
       return res.rows;
     });
 
-    for (const job of jobs) {
-      await this.handleJob(job.id, job.payload_json, job.attempts + 1);
-    }
+    await Promise.allSettled(
+      jobs.map((job) => this.handleJob(job.id, job.payload_json, job.attempts + 1))
+    );
 
     return jobs.length;
   }
@@ -207,7 +207,8 @@ export class AiCommentaryWorker {
             model,
             systemInstruction,
             prompt,
-            jsonSchema: COMMENTARY_JSON_SCHEMA
+            jsonSchema: COMMENTARY_JSON_SCHEMA,
+            timeoutMs: 3500
           });
 
           const validated = validateCommentaryOutput(result.data, packet);

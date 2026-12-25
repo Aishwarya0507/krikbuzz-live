@@ -42,7 +42,7 @@ export function ChatTab({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!token || !draft.trim()) return;
+    if (!token || !draft.trim() || isOffline) return;
     setSending(true);
     setError(null);
     try {
@@ -69,22 +69,44 @@ export function ChatTab({
 
   return (
     <div className="tab-panel">
-      <section className="panel-card">
-        <h3>Live Fan Chat</h3>
-        <p className="muted-inline" style={{ fontSize: '0.82rem', marginTop: '-0.3rem' }}>
-          AI-moderated · Max 5 messages per 10 seconds.
-        </p>
+      <section className="panel-card chat-card">
+        <div className="card-head">
+          <div>
+            <h3>Live Fan Chat</h3>
+            <p className="muted-inline" style={{ fontSize: '0.8rem', margin: '0.15rem 0 0' }}>
+              AI-moderated · Max 5 messages / 10s
+            </p>
+          </div>
+          <span className="innings-pill">{messages.length} msgs</span>
+        </div>
 
         <div className="chat-list" aria-label="Chat messages">
           {messages.length === 0 ? (
-            <div className="empty-card">No messages yet. Say hello!</div>
+            <div className="empty-card">No messages yet. Start the match conversation!</div>
           ) : (
-            messages.map((m) => (
-              <div key={m.id} className="chat-item">
-                <span className="chat-author">{m.userName}:</span>{' '}
-                <span className="chat-text">{m.text}</span>
-              </div>
-            ))
+            messages.map((m) => {
+              const isMe = user?.id === m.userId;
+              const initials = m.userName.slice(0, 2).toUpperCase();
+              return (
+                <div key={m.id} className={`chat-bubble ${isMe ? 'is-me' : ''}`}>
+                  <div className="chat-avatar" aria-hidden="true">
+                    {initials}
+                  </div>
+                  <div className="chat-bubble-body">
+                    <div className="chat-bubble-meta">
+                      <span className="chat-author">{m.userName}</span>
+                      <span className="chat-time">
+                        {new Date(m.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                    <div className="chat-text">{m.text}</div>
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
 
@@ -95,9 +117,9 @@ export function ChatTab({
         )}
 
         {!user ? (
-          <div className="auth-prompt" style={{ marginTop: '0.75rem' }}>
+          <div className="auth-prompt-card" style={{ marginTop: '0.75rem' }}>
             <button type="button" className="btn-primary" onClick={onRequireAuth}>
-              Sign In to Chat
+              Sign In to Join Chat
             </button>
           </div>
         ) : (
@@ -106,8 +128,9 @@ export function ChatTab({
               type="text"
               value={draft}
               onChange={(e) => onDraftChange(e.target.value)}
-              placeholder="Cheer for your team..."
+              placeholder={isOffline ? 'Reconnect to send chat...' : 'Cheer for your team...'}
               maxLength={500}
+              disabled={isOffline}
               aria-label="Chat message"
             />
             <button type="submit" className="btn-primary" disabled={isOffline || sending || !draft.trim()}>

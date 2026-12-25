@@ -22,7 +22,11 @@ interface PredictTabProps {
   onRequireAuth: () => void;
 }
 
-const BUCKETS: PredictionBucket[] = ['0-5', '6-10', '11+'];
+const BUCKET_OPTIONS: Array<{ bucket: PredictionBucket; title: string; subtitle: string }> = [
+  { bucket: '0-5', title: '0–5 runs', subtitle: 'Tight over' },
+  { bucket: '6-10', title: '6–10 runs', subtitle: 'Balanced over' },
+  { bucket: '11+', title: '11+ runs', subtitle: 'Big over' }
+];
 
 export function PredictTab({
   match,
@@ -115,16 +119,27 @@ export function PredictTab({
   };
 
   return (
-    <div className="tab-panel predict-grid">
+    <div className="tab-panel stack-gap">
       <section className="panel-card">
-        <h3>Predict Upcoming Over</h3>
-        <p className="muted-inline" style={{ fontSize: '0.85rem' }}>
-          Exact bucket = <strong>10 pts</strong> · Adjacent = <strong>3 pts</strong> · Locks on the over&apos;s first ball.
-        </p>
+        <div className="card-head">
+          <div>
+            <h3>Predict Upcoming Over</h3>
+            <p className="muted-inline" style={{ fontSize: '0.82rem', margin: '0.15rem 0 0' }}>
+              Exact = <strong>10 pts</strong> · Adjacent = <strong>3 pts</strong> · Locks on 1st ball
+            </p>
+          </div>
+          {openOver !== null && (
+            <span className="innings-pill">
+              Inn {match.currentInnings} · Ov {openOver}
+            </span>
+          )}
+        </div>
 
         {!user ? (
-          <div className="auth-prompt">
-            <p>Sign in with a fan account to submit over predictions and earn points.</p>
+          <div className="auth-prompt-card">
+            <p className="muted-inline" style={{ margin: '0 0 0.75rem' }}>
+              Sign in with a fan account to submit over predictions and climb the round leaderboard.
+            </p>
             <button type="button" className="btn-primary" onClick={onRequireAuth}>
               Sign In to Predict
             </button>
@@ -133,15 +148,15 @@ export function PredictTab({
           <div className="empty-card">Final over is underway; next round opens shortly.</div>
         ) : (
           <div className="predict-box">
-            <div className="over-banner">
-              Innings {match.currentInnings} · <strong>Over {openOver}</strong>
-              {existingForOpenOver && (
-                <span className="picked-pill">Picked: {existingForOpenOver.bucket}</span>
-              )}
-            </div>
+            {existingForOpenOver && (
+              <div className="picked-banner">
+                <span>Your pick for Over {openOver}:</span>
+                <span className="picked-pill">{existingForOpenOver.bucket} runs</span>
+              </div>
+            )}
 
             <div className="bucket-row">
-              {BUCKETS.map((bucket) => (
+              {BUCKET_OPTIONS.map(({ bucket, title, subtitle }) => (
                 <button
                   key={bucket}
                   type="button"
@@ -149,7 +164,8 @@ export function PredictTab({
                   disabled={isOffline || submitting || Boolean(existingForOpenOver)}
                   onClick={() => void handlePredict(bucket)}
                 >
-                  {bucket} runs
+                  <span className="bucket-title">{title}</span>
+                  <span className="bucket-sub">{subtitle}</span>
                 </button>
               ))}
             </div>
@@ -165,32 +181,42 @@ export function PredictTab({
             )}
           </div>
         )}
-
-        {user && myPredictions.length > 0 && (
-          <div className="my-preds">
-            <h4>Your Predictions (Current Round)</h4>
-            <ul className="mini-list">
-              {myPredictions.slice(0, 6).map((p) => (
-                <li key={p.id} className="mini-item">
-                  <span>
-                    Inn {p.innings} · Ov {p.over} · <strong>{p.bucket}</strong>
-                  </span>
-                  <span className={`pred-status pred-${p.status}`}>
-                    {p.status === 'settled'
-                      ? `+${p.points ?? 0} pts`
-                      : p.status === 'void'
-                        ? 'Void (incomplete)'
-                        : 'Pending'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
 
+      {user && myPredictions.length > 0 && (
+        <section className="panel-card">
+          <div className="card-head">
+            <h3>Your Picks (Current Round)</h3>
+            <span className="muted-inline" style={{ fontSize: '0.8rem' }}>
+              {myPredictions.length} submitted
+            </span>
+          </div>
+          <ul className="mini-list">
+            {myPredictions.slice(0, 6).map((p) => (
+              <li key={p.id} className="mini-item">
+                <span>
+                  Inn {p.innings} · Ov {p.over} · <strong>{p.bucket}</strong>
+                </span>
+                <span className={`pred-status pred-${p.status}`}>
+                  {p.status === 'settled'
+                    ? `+${p.points ?? 0} pts`
+                    : p.status === 'void'
+                      ? 'Void (incomplete)'
+                      : 'Pending'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="panel-card">
-        <h3>Round Leaderboard</h3>
+        <div className="card-head">
+          <h3>Round Leaderboard</h3>
+          <span className="muted-inline" style={{ fontSize: '0.8rem' }}>
+            Live rankings
+          </span>
+        </div>
         {leaderboard.length === 0 ? (
           <div className="empty-card">No points awarded in this round yet.</div>
         ) : (
@@ -198,21 +224,25 @@ export function PredictTab({
             <table className="sc-table">
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th>Rank</th>
                   <th>Fan</th>
-                  <th>Pts</th>
-                  <th>Exact</th>
+                  <th className="num">Points</th>
+                  <th className="num">Exact</th>
                 </tr>
               </thead>
               <tbody>
                 {leaderboard.map((row) => (
                   <tr key={row.userId}>
-                    <td>{row.rank}</td>
-                    <td>{row.name}</td>
                     <td>
+                      <span className={`rank-badge rank-${row.rank <= 3 ? row.rank : 'other'}`}>
+                        #{row.rank}
+                      </span>
+                    </td>
+                    <td>{row.name}</td>
+                    <td className="num">
                       <strong>{row.points}</strong>
                     </td>
-                    <td>{row.exactPredictions}</td>
+                    <td className="num">{row.exactPredictions}</td>
                   </tr>
                 ))}
               </tbody>

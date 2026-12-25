@@ -10,6 +10,15 @@ export interface InningsSummaryItem {
   highlights: string[];
 }
 
+interface AskTurn {
+  id: string;
+  question: string;
+  response?: AskResponse;
+  error?: string;
+  loading: boolean;
+  offlineUsed?: boolean;
+}
+
 interface AskTabProps {
   matchId: string;
   match?: MatchViewInfo;
@@ -42,10 +51,8 @@ export function AskTab({
   onDraftChange,
   onSummariesLoaded
 }: AskTabProps) {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<AskResponse | null>(null);
-  const [showEvidence, setShowEvidence] = useState(true);
+  const [turns, setTurns] = useState<AskTurn[]>([]);
+  const [expandedEvidence, setExpandedEvidence] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     fetch(`/api/matches/${encodeURIComponent(matchId)}/highlights`)
@@ -64,12 +71,20 @@ export function AskTab({
     async (q: string) => {
       const trimmed = q.trim();
       if (!trimmed) return;
-      setLoading(true);
-      setError(null);
+
+      const turnId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      setTurns((prev) => [...prev, { id: turnId, question: trimmed, loading: true }]);
+      onDraftChange('');
 
       if (isOffline && match) {
-        setResult(answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq));
-        setLoading(false);
+        const offlineRes = answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq);
+        setTurns((prev) =>
+          prev.map((t) =>
+            t.id === turnId
+              ? { ...t, loading: false, response: offlineRes, offlineUsed: true }
+              : t
+          )
+        );
         return;
       }
 
@@ -81,21 +96,42 @@ export function AskTab({
         });
         const data = await res.json();
         if (!res.ok) {
-          setError(data?.error?.message ?? 'Unable to answer question');
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === turnId
+                ? { ...t, loading: false, error: data?.error?.message ?? 'Unable to answer question' }
+                : t
+            )
+          );
         } else {
-          setResult(data as AskResponse);
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === turnId ? { ...t, loading: false, response: data as AskResponse } : t
+            )
+          );
         }
       } catch {
         if (match) {
-          setResult(answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq));
+          const offlineRes = answerOfflineFromSnapshot(trimmed, match, balls, lastAppliedSeq);
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === turnId
+                ? { ...t, loading: false, response: offlineRes, offlineUsed: true }
+                : t
+            )
+          );
         } else {
-          setError('Network error reaching Ask service');
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === turnId
+                ? { ...t, loading: false, error: 'Network error reaching Ask service' }
+                : t
+            )
+          );
         }
-      } finally {
-        setLoading(false);
       }
     },
-    [balls, isOffline, lastAppliedSeq, match, matchId]
+    [balls, isOffline, lastAppliedSeq, match, matchId, onDraftChange]
   );
 
   const voice = useVoiceAsk((spokenText) => {
@@ -108,15 +144,146 @@ export function AskTab({
     void submitQuestion(draft);
   };
 
-  return (
-    <div className="tab-panel predict-grid">
-      <section className="panel-card">
-        <h3>Ask the Match (Evidence-Backed)</h3>
-        <p className="muted-inline" style={{ fontSize: '0.85rem' }}>
-          Answers are computed from recorded PostgreSQL match data. Unsupported career or winner-certainty questions are refused.
-        </p>
+  const toggleEvidence = (turnId: string) => {
+    setExpandedEvidence((prev) => ({
+      ...prev,
+      [turnId]: !(prev[turnId] ?? true)
+    }));
+  };
 
-        <form onSubmit={handleSubmit} className="ask-form">
+  return (
+    <div className="tab-panel stack-gap">
+      <section className="panel-card ask-panel">
+        <div className="card-head">
+          <div>
+            <h3>Ask the Match</h3>
+            <p className="muted-inline" style={{ fontSize: '0.8rem', margin: '0.15rem 0 0' }}>
+              Grounded in recorded PostgreSQL match data · Refuses unstored history
+            </p>
+          </div>
+          {turns.length > 0 && (
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setTurns([])}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        <div className="ask-thread" aria-label="Ask AI conversation">
+          {turns.length === 0 ? (
+            <div className="ask-empty">
+              <p className="ask-empty-title">Ask anything about this live match</p>
+              <p className="muted-inline" style={{ fontSize: '0.84rem', margin: 0 }}>
+                Tap a quick question below or type/speak your own. Every answer cites its exact ball snapshot.
+              </p>
+            </div>
+          ) : (
+            turns.map((turn) => {
+              const showEv = expandedEvidence[turn.id] ?? true;
+              return (
+                <div key={turn.id} className="ask-turn">
+                  <div className="ask-user-msg">
+                    <span className="ask-msg-label">You</span>
+                    <div className="ask-user-bubble">{turn.question}</div>
+                  </div>
+
+                  <div className="ask-ai-msg">
+                    {turn.loading ? (
+                      <div className="ask-ai-card loading">
+                        <span className="snapshot-pill">Checking match ledger...</span>
+                      </div>
+                    ) : turn.error ? (
+                      <div className="alert-error" role="alert">
+                        {turn.error}
+                      </div>
+                    ) : turn.response ? (
+                      <div className="ask-ai-card">
+                        <div className="ask-answer-top">
+                          <div className="ask-badges">
+                            <span className="snapshot-pill">
+                              As of ball #{turn.response.asOfSeq ?? 0}
+                            </span>
+                            {turn.offlineUsed && (
+                              <span className="tag-fallback">Offline snapshot</span>
+                            )}
+                          </div>
+                          <div className="ask-actions-row">
+                            {voice.ttsSupported && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-ghost-sm"
+                                  onClick={() =>
+                                    voice.speaking
+                                      ? voice.stopSpeaking()
+                                      : voice.speakAnswer(turn.response!.answer)
+                                  }
+                                  disabled={voice.muted && !voice.speaking}
+                                >
+                                  {voice.speaking ? 'Stop' : 'Read aloud'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-ghost-sm"
+                                  onClick={() => {
+                                    if (!voice.muted && voice.speaking) voice.stopSpeaking();
+                                    voice.setMuted((m) => !m);
+                                  }}
+                                >
+                                  {voice.muted ? 'Unmute' : 'Mute'}
+                                </button>
+                              </>
+                            )}
+                            {turn.response.evidence && turn.response.evidence.length > 0 && (
+                              <button
+                                type="button"
+                                className="btn-ghost-sm"
+                                onClick={() => toggleEvidence(turn.id)}
+                              >
+                                {showEv ? 'Hide evidence' : 'Evidence'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="ask-answer-text">{turn.response.answer}</p>
+
+                        {showEv && turn.response.evidence && turn.response.evidence.length > 0 && (
+                          <div className="evidence-grid">
+                            {turn.response.evidence.map((ev) => (
+                              <div key={ev.factId} className="evidence-chip">
+                                <span className="evidence-label">{ev.label}</span>
+                                <strong className="evidence-val">{ev.value}</strong>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="quick-chips" style={{ marginTop: '0.75rem' }}>
+          {SAMPLE_QUESTIONS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              className="chip-btn"
+              onClick={() => void submitQuestion(q)}
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="ask-form" style={{ marginTop: '0.75rem', marginBottom: 0 }}>
           <input
             type="text"
             value={draft}
@@ -136,115 +303,40 @@ export function AskTab({
               {voice.listening ? 'Stop Mic' : 'Voice'}
             </button>
           )}
-          <button type="submit" className="btn-primary" disabled={loading || !draft.trim()}>
-            {loading ? 'Asking...' : 'Ask'}
+          <button type="submit" className="btn-primary" disabled={!draft.trim()}>
+            Ask
           </button>
         </form>
 
         {!voice.supported && (
-          <p className="muted-inline" style={{ fontSize: '0.78rem', marginTop: '-0.35rem' }}>
+          <p className="muted-inline" style={{ fontSize: '0.76rem', margin: '0.4rem 0 0' }}>
             Voice input is unavailable in this browser; text Ask is ready.
           </p>
         )}
 
         {voice.listening && (
-          <div className="voice-status" role="status">
+          <div className="voice-status" role="status" style={{ marginTop: '0.6rem', marginBottom: 0 }}>
             Listening... {voice.transcript ? `"${voice.transcript}"` : 'Speak your question'}
           </div>
         )}
 
         {voice.voiceError && (
-          <div className="alert-error" role="alert" style={{ marginBottom: '0.65rem' }}>
+          <div className="alert-error" role="alert" style={{ marginTop: '0.6rem' }}>
             {voice.voiceError}
-          </div>
-        )}
-
-        <div className="quick-chips">
-          {SAMPLE_QUESTIONS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              className="chip-btn"
-              onClick={() => {
-                onDraftChange(q);
-                void submitQuestion(q);
-              }}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-
-        {error && (
-          <div className="alert-error" role="alert" style={{ marginTop: '0.75rem' }}>
-            {error}
-          </div>
-        )}
-
-        {result && (
-          <div className="ask-answer-card">
-            <div className="ask-answer-top">
-              <span className="snapshot-pill">
-                As of ball #{result.asOfSeq ?? 0}
-              </span>
-              <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                {voice.ttsSupported && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      onClick={() =>
-                        voice.speaking
-                          ? voice.stopSpeaking()
-                          : voice.speakAnswer(result.answer)
-                      }
-                      disabled={voice.muted && !voice.speaking}
-                    >
-                      {voice.speaking ? 'Stop' : 'Read aloud'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      onClick={() => {
-                        if (!voice.muted && voice.speaking) voice.stopSpeaking();
-                        voice.setMuted((m) => !m);
-                      }}
-                    >
-                      {voice.muted ? 'Unmute' : 'Mute'}
-                    </button>
-                  </>
-                )}
-                {result.evidence && result.evidence.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => setShowEvidence((v) => !v)}
-                  >
-                    {showEvidence ? 'Hide evidence' : 'Show evidence'}
-                  </button>
-                )}
-              </div>
-            </div>
-            <p className="ask-answer-text">{result.answer}</p>
-
-            {showEvidence && result.evidence && result.evidence.length > 0 && (
-              <ul className="evidence-list">
-                {result.evidence.map((ev) => (
-                  <li key={ev.factId}>
-                    <span className="muted-inline">{ev.label}:</span> <strong>{ev.value}</strong>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         )}
       </section>
 
       <section className="panel-card">
-        <h3>Innings Highlights</h3>
+        <div className="card-head">
+          <h3>Innings Highlights</h3>
+          <span className="muted-inline" style={{ fontSize: '0.78rem' }}>
+            3 evidence-backed takeaways
+          </span>
+        </div>
         {summaries.length === 0 ? (
           <div className="empty-card">
-            Three evidence-backed highlights appear automatically when an innings completes.
+            Highlights generate automatically when an innings completes.
           </div>
         ) : (
           <div className="highlights-stack">

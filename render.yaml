@@ -5,7 +5,6 @@ services:
     dockerfilePath: ./Dockerfile
     plan: free
     healthCheckPath: /api/health
-    preDeployCommand: npm run db:migrate --workspace=@krikbuzz/api
     envVars:
       - key: NODE_ENV
         value: production

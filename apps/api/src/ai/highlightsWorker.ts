@@ -37,7 +37,7 @@ export class InningsHighlightsWorker {
     private readonly provider: AiProvider | null
   ) {
     this.model =
-      process.env.AI_SUMMARY_MODEL ?? process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+      process.env.AI_SUMMARY_MODEL ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
   }
 
   async processNextBatch(limit = 3): Promise<number> {

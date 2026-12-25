@@ -128,7 +128,7 @@ export class AiCommentaryWorker {
       options?.model ??
       process.env.AI_COMMENTARY_MODEL ??
       process.env.GEMINI_MODEL ??
-      'gemini-2.5-flash';
+      'gemini-3.5-flash-lite';
   }
 
   async processNextBatch(limit = 5): Promise<number> {

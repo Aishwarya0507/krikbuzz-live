@@ -111,7 +111,7 @@ export class AskService {
     private readonly provider: AiProvider | null
   ) {
     this.model =
-      process.env.AI_ASK_MODEL ?? process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+      process.env.AI_ASK_MODEL ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
   }
 
   private async classifyIntent(question: string): Promise<IntentClassification> {

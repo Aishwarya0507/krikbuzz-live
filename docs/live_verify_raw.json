@@ -1,0 +1,161 @@
+{
+  "timestamp": "2026-12-25T14:33:46.861Z",
+  "targetUrl": "https://krikbuzz-web-jdrj.onrender.com",
+  "passed": 12,
+  "total": 14,
+  "results": [
+    {
+      "name": "GET /api/health",
+      "pass": true,
+      "detail": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "GET /api/ready",
+      "pass": true,
+      "detail": {
+        "status": "ready",
+        "db": "ok"
+      }
+    },
+    {
+      "name": "GET /api/matches includes demo",
+      "pass": true,
+      "detail": {
+        "lastSeq": 44,
+        "score": {
+          "runs": 56,
+          "wickets": 0,
+          "legalBalls": 37,
+          "oversDisplay": "6.1",
+          "runRate": "9.08",
+          "target": null
+        }
+      }
+    },
+    {
+      "name": "GET /api/matches/demo/balls?since=",
+      "pass": true,
+      "detail": {
+        "count": 5,
+        "seqs": [
+          40,
+          41,
+          42,
+          43,
+          44
+        ]
+      }
+    },
+    {
+      "name": "POST /api/auth/signup (fan)",
+      "pass": true,
+      "detail": {
+        "status": 201,
+        "role": "fan"
+      }
+    },
+    {
+      "name": "Fan denied /simulate (403)",
+      "pass": true,
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "name": "Prediction create + duplicate 409",
+      "pass": true,
+      "detail": {
+        "first": 201,
+        "duplicate": 409
+      }
+    },
+    {
+      "name": "Ask known fact with evidence",
+      "pass": true,
+      "detail": {
+        "answer": "Top scorer in Innings 1: Aarav Rao (27 off 19 balls).",
+        "asOfSeq": 45,
+        "grounded": true,
+        "evidence": [
+          {
+            "factId": "top_scorer_0",
+            "label": "Top Scorer",
+            "value": "Aarav Rao: 27 (19b)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ask unsupported career refusal",
+      "pass": true,
+      "detail": {
+        "answer": "Career records and external tournament history are unavailable in this simulated match. I can only answer using recorded deliveries from the current match.",
+        "asOfSeq": 45,
+        "grounded": true,
+        "evidence": [
+          {
+            "factId": "scope",
+            "label": "Data Scope",
+            "value": "Simulated Round (Bengaluru Blasters vs Mumbai Mariners)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ask unsupported winner certainty refusal",
+      "pass": true,
+      "detail": {
+        "answer": "I cannot predict or guarantee a match winner or invent win-probability percentages. Ask about the current score, run rate, target, or player stats instead.",
+        "asOfSeq": 45,
+        "grounded": true,
+        "evidence": [
+          {
+            "factId": "score",
+            "label": "Current Score",
+            "value": "Bengaluru Blasters 58/0 (6.2 ov)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Chat clean cricket slang (201)",
+      "pass": false,
+      "detail": {
+        "status": 503
+      }
+    },
+    {
+      "name": "Chat abuse rejected (422)",
+      "pass": false,
+      "detail": {
+        "status": 503,
+        "error": {
+          "code": "MODERATION_UNAVAILABLE",
+          "message": "Chat moderation service is temporarily unavailable"
+        }
+      }
+    },
+    {
+      "name": "Chat 5/10s rolling rate limit (429)",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          503,
+          503,
+          503,
+          429
+        ]
+      }
+    },
+    {
+      "name": "GET /api/push/public-key",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "publicKey": "BPrDwwWHnIAoPYIARmy9Nq8HjtCxGjyrKoGAmaMVPl0-2sOD_Uda9vwtVxi02d8rmd3cZ5THq0-JZOIEWpPWqsk"
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "timestamp": "2026-12-25T14:34:23.102Z",
+  "targetUrl": "wss://krikbuzz-web-jdrj.onrender.com/ws",
+  "clientCount": 50,
+  "startSeq": 46,
+  "maxDeliveredSeq": 54,
+  "totalBallObservations": 380,
+  "steadyClientsWithLagGt1": 0,
+  "totalOrderingErrors": 0,
+  "totalDuplicates": 0,
+  "totalSocketErrors": 0,
+  "latencyMs": {
+    "min": 2028,
+    "p50": 2280,
+    "p95": 4416,
+    "max": 4872,
+    "note": "Measured as client_receipt_epoch_ms - server_ball_createdAt_ms; includes any local-vs-Render NTP clock offset."
+  },
+  "reconnectResults": [
+    {
+      "clientId": 4,
+      "since": 50,
+      "recoveredCount": 3,
+      "recoveredSeqs": [
+        51,
+        52,
+        53
+      ],
+      "strictlyContiguous": true
+    },
+    {
+      "clientId": 1,
+      "since": 50,
+      "recoveredCount": 3,
+      "recoveredSeqs": [
+        51,
+        52,
+        53
+      ],
+      "strictlyContiguous": true
+    },
+    {
+      "clientId": 0,
+      "since": 50,
+      "recoveredCount": 3,
+      "recoveredSeqs": [
+        51,
+        52,
+        53
+      ],
+      "strictlyContiguous": true
+    },
+    {
+      "clientId": 2,
+      "since": 50,
+      "recoveredCount": 3,
+      "recoveredSeqs": [
+        51,
+        52,
+        53
+      ],
+      "strictlyContiguous": true
+    },
+    {
+      "clientId": 3,
+      "since": 50,
+      "recoveredCount": 3,
+      "recoveredSeqs": [
+        51,
+        52,
+        53
+      ],
+      "strictlyContiguous": true
+    }
+  ]
+}

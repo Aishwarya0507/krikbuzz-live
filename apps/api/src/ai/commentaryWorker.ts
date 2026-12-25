@@ -117,18 +117,25 @@ export class AiCommentaryWorker {
   private running = false;
   private readonly maxRetries: number;
   private readonly model: string;
+  private readonly hasActiveViewers?: () => boolean;
 
   constructor(
     private readonly db: DbPool,
     private readonly provider: AiProvider | null,
-    options?: { maxRetries?: number; model?: string; pollMs?: number }
+    options?: {
+      maxRetries?: number;
+      model?: string;
+      pollMs?: number;
+      hasActiveViewers?: () => boolean;
+    }
   ) {
     this.maxRetries = options?.maxRetries ?? Number(process.env.AI_MAX_RETRIES ?? 3);
     this.model =
       options?.model ??
       process.env.AI_COMMENTARY_MODEL ??
       process.env.GEMINI_MODEL ??
-      'gemini-3.5-flash-lite';
+      'gemini-3.1-flash-lite';
+    this.hasActiveViewers = options?.hasActiveViewers;
   }
 
   async processNextBatch(limit = 5): Promise<number> {
@@ -172,7 +179,7 @@ export class AiCommentaryWorker {
     packet: CommentaryJobPayload,
     attempt: number
   ): Promise<void> {
-    if (!this.provider) {
+    if (!this.provider || (this.hasActiveViewers && !this.hasActiveViewers())) {
       await this.saveCommentaryAndBroadcast(
         jobId,
         packet,

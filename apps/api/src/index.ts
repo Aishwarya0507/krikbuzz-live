@@ -80,7 +80,13 @@ async function main() {
       dispatcher.start();
     }
     if (processRole === 'worker' || process.env.ENABLE_INLINE_AI_WORKER === 'true') {
-      aiWorker = new AiCommentaryWorker(db, aiProvider);
+      const currentHub = hub;
+      aiWorker = new AiCommentaryWorker(db, aiProvider, {
+        hasActiveViewers:
+          processRole === 'web' && currentHub
+            ? () => currentHub.getConnectedCount() > 0
+            : undefined
+      });
       aiWorker.start();
       highlightsWorker = new InningsHighlightsWorker(db, aiProvider);
       highlightsWorker.start();

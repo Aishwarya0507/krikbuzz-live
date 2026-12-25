@@ -64,7 +64,7 @@ export async function moderateChatMessage(
   }
 
   const model =
-    process.env.AI_MODERATION_MODEL ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
+    process.env.AI_MODERATION_MODEL ?? 'gemini-3.6-flash';
 
   try {
     const res = await provider.generateJson<unknown>({

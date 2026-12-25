@@ -1,36 +1,28 @@
-import type { FeedBall } from '../lib/streamReducer.js';
+import type { FeedBall, MatchViewInfo } from '../lib/streamReducer.js';
 
 interface ScorecardTabProps {
   balls: FeedBall[];
   currentInnings: number;
+  match?: MatchViewInfo;
 }
 
-export function ScorecardTab({ balls, currentInnings }: ScorecardTabProps) {
+export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps) {
   const inningsBalls = balls.filter((b) => b.innings === currentInnings);
 
   const batters = new Map<
     string,
     { runs: number; balls: number; fours: number; sixes: number; out: string | null }
   >();
-  const bowlers = new Map<
-    string,
-    { legalBalls: number; runs: number; wickets: number }
-  >();
+  const bowlers = new Map<string, { legalBalls: number; runs: number; wickets: number }>();
 
-  let totalRuns = 0;
-  let totalWickets = 0;
-  let legalBalls = 0;
-  let extrasTotal = 0;
   let foursTotal = 0;
   let sixesTotal = 0;
+  let extrasTotal = 0;
 
   for (const b of inningsBalls) {
-    totalRuns += b.batterRuns + b.extrasRuns;
-    extrasTotal += b.extrasRuns;
-    if (b.isLegal) legalBalls += 1;
-    if (b.dismissalType !== 'none') totalWickets += 1;
     if (b.batterRuns === 4) foursTotal += 1;
     if (b.batterRuns === 6) sixesTotal += 1;
+    extrasTotal += b.extrasRuns;
 
     const bat = batters.get(b.striker) ?? { runs: 0, balls: 0, fours: 0, sixes: 0, out: null };
     if (b.extrasType !== 'wide') bat.balls += 1;
@@ -62,59 +54,56 @@ export function ScorecardTab({ balls, currentInnings }: ScorecardTabProps) {
     bowlers.set(b.bowler, bowl);
   }
 
-  const windowOvers = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
-  const windowRunRate = legalBalls > 0 ? ((totalRuns * 6) / legalBalls).toFixed(2) : '0.00';
-
   return (
     <div className="tab-panel scorecard-stack">
+      {match && (
+        <div className="sc-summary-grid">
+          <div className="sc-stat-card sc-stat-primary">
+            <span className="sc-stat-label">Innings {currentInnings} Score</span>
+            <strong className="sc-stat-value">
+              {match.score.runs}/{match.score.wickets}
+            </strong>
+            <span className="sc-stat-sub">{match.score.oversDisplay} overs</span>
+          </div>
+          <div className="sc-stat-card">
+            <span className="sc-stat-label">Run Rate</span>
+            <strong className="sc-stat-value">{match.score.runRate}</strong>
+            <span className="sc-stat-sub">Runs / over</span>
+          </div>
+          <div className="sc-stat-card">
+            <span className="sc-stat-label">Boundaries</span>
+            <strong className="sc-stat-value">
+              {foursTotal}×4 · {sixesTotal}×6
+            </strong>
+            <span className="sc-stat-sub">Recent window</span>
+          </div>
+          <div className="sc-stat-card">
+            <span className="sc-stat-label">Extras</span>
+            <strong className="sc-stat-value">{extrasTotal}</strong>
+            <span className="sc-stat-sub">Recent window</span>
+          </div>
+        </div>
+      )}
+
       {inningsBalls.length === 0 ? (
-        <div className="empty-card">No deliveries recorded yet for Innings {currentInnings}.</div>
+        <div className="empty-card">No deliveries recorded yet for this innings.</div>
       ) : (
         <>
-          <div className="kpi-grid" aria-label="Innings summary statistics">
-            <div className="kpi-card">
-              <span className="kpi-label">Window Score</span>
-              <strong className="kpi-value">
-                {totalRuns}/{totalWickets}
-              </strong>
-              <span className="kpi-sub">{windowOvers} ov</span>
-            </div>
-            <div className="kpi-card">
-              <span className="kpi-label">Run Rate</span>
-              <strong className="kpi-value">{windowRunRate}</strong>
-              <span className="kpi-sub">runs/ov</span>
-            </div>
-            <div className="kpi-card">
-              <span className="kpi-label">Boundaries</span>
-              <strong className="kpi-value">
-                {foursTotal}×4 · {sixesTotal}×6
-              </strong>
-              <span className="kpi-sub">recent window</span>
-            </div>
-            <div className="kpi-card">
-              <span className="kpi-label">Extras</span>
-              <strong className="kpi-value">{extrasTotal}</strong>
-              <span className="kpi-sub">wd/nb/b/lb</span>
-            </div>
-          </div>
-
           <section className="panel-card">
-            <div className="card-head">
-              <h3>Batting · Innings {currentInnings}</h3>
-              <span className="muted-inline" style={{ fontSize: '0.78rem' }}>
-                Recent {inningsBalls.length} balls
-              </span>
+            <div className="panel-head">
+              <h3>Batting</h3>
+              <span className="panel-sub">{match?.battingTeam ?? `Innings ${currentInnings}`}</span>
             </div>
             <div className="table-wrap">
               <table className="sc-table">
                 <thead>
                   <tr>
                     <th>Batter</th>
-                    <th className="num">R</th>
-                    <th className="num">B</th>
-                    <th className="num">4s</th>
-                    <th className="num">6s</th>
-                    <th className="num">SR</th>
+                    <th>R</th>
+                    <th>B</th>
+                    <th>4s</th>
+                    <th>6s</th>
+                    <th>SR</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -123,22 +112,20 @@ export function ScorecardTab({ balls, currentInnings }: ScorecardTabProps) {
                     return (
                       <tr key={name}>
                         <td>
-                          <div className="player-cell">
-                            <span>{name}</span>
-                            {st.out ? (
-                              <span className="out-note">{st.out}</span>
-                            ) : (
-                              <span className="not-out-badge">not out</span>
-                            )}
-                          </div>
+                          <strong>{name}</strong>{' '}
+                          {st.out ? (
+                            <span className="out-note">({st.out})</span>
+                          ) : (
+                            <span className="not-out">*</span>
+                          )}
                         </td>
-                        <td className="num">
+                        <td>
                           <strong>{st.runs}</strong>
                         </td>
-                        <td className="num">{st.balls}</td>
-                        <td className="num">{st.fours}</td>
-                        <td className="num">{st.sixes}</td>
-                        <td className="num">{sr}</td>
+                        <td>{st.balls}</td>
+                        <td>{st.fours}</td>
+                        <td>{st.sixes}</td>
+                        <td>{sr}</td>
                       </tr>
                     );
                   })}
@@ -148,35 +135,38 @@ export function ScorecardTab({ balls, currentInnings }: ScorecardTabProps) {
           </section>
 
           <section className="panel-card">
-            <div className="card-head">
-              <h3>Bowling · Innings {currentInnings}</h3>
+            <div className="panel-head">
+              <h3>Bowling</h3>
+              <span className="panel-sub">{match?.bowlingTeam ?? 'Attack'}</span>
             </div>
             <div className="table-wrap">
               <table className="sc-table">
                 <thead>
                   <tr>
                     <th>Bowler</th>
-                    <th className="num">O</th>
-                    <th className="num">R</th>
-                    <th className="num">W</th>
-                    <th className="num">ECO</th>
+                    <th>O</th>
+                    <th>R</th>
+                    <th>W</th>
+                    <th>Econ</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[...bowlers.entries()].map(([name, st]) => {
-                    const eco =
+                    const econ =
                       st.legalBalls > 0 ? ((st.runs * 6) / st.legalBalls).toFixed(2) : '0.00';
                     return (
                       <tr key={name}>
-                        <td>{name}</td>
-                        <td className="num">
+                        <td>
+                          <strong>{name}</strong>
+                        </td>
+                        <td>
                           {Math.floor(st.legalBalls / 6)}.{st.legalBalls % 6}
                         </td>
-                        <td className="num">{st.runs}</td>
-                        <td className="num">
+                        <td>{st.runs}</td>
+                        <td>
                           <strong>{st.wickets}</strong>
                         </td>
-                        <td className="num">{eco}</td>
+                        <td>{econ}</td>
                       </tr>
                     );
                   })}

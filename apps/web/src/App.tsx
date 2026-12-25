@@ -160,12 +160,17 @@ export function App() {
               {mobileTab === 'live' && (
                 <LiveFeedTab
                   balls={stream.balls}
+                  currentInnings={stream.match.currentInnings}
                   receipt={stream.reconnectReceipt}
                   onDismissReceipt={stream.dismissReceipt}
                 />
               )}
               {mobileTab === 'scorecard' && (
-                <ScorecardTab balls={stream.balls} currentInnings={stream.match.currentInnings} />
+                <ScorecardTab
+                  balls={stream.balls}
+                  currentInnings={stream.match.currentInnings}
+                  match={stream.match}
+                />
               )}
               {mobileTab === 'predict' && (
                 <PredictTab
@@ -232,11 +237,16 @@ export function App() {
                 {leftTab === 'live' ? (
                   <LiveFeedTab
                     balls={stream.balls}
+                    currentInnings={stream.match.currentInnings}
                     receipt={stream.reconnectReceipt}
                     onDismissReceipt={stream.dismissReceipt}
                   />
                 ) : (
-                  <ScorecardTab balls={stream.balls} currentInnings={stream.match.currentInnings} />
+                  <ScorecardTab
+                    balls={stream.balls}
+                    currentInnings={stream.match.currentInnings}
+                    match={stream.match}
+                  />
                 )}
               </div>
 

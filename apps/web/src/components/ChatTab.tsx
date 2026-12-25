@@ -13,6 +13,10 @@ interface ChatTabProps {
   onRequireAuth: () => void;
 }
 
+function getInitial(name: string): string {
+  return (name.trim()[0] ?? '?').toUpperCase();
+}
+
 export function ChatTab({
   matchId,
   user,
@@ -70,37 +74,30 @@ export function ChatTab({
   return (
     <div className="tab-panel">
       <section className="panel-card chat-card">
-        <div className="card-head">
-          <div>
-            <h3>Live Fan Chat</h3>
-            <p className="muted-inline" style={{ fontSize: '0.8rem', margin: '0.15rem 0 0' }}>
-              AI-moderated · Max 5 messages / 10s
-            </p>
-          </div>
-          <span className="innings-pill">{messages.length} msgs</span>
+        <div className="panel-head">
+          <h3>Live Fan Chat</h3>
+          <span className="rule-badge">AI-Moderated · 5 msgs / 10s</span>
         </div>
 
         <div className="chat-list" aria-label="Chat messages">
           {messages.length === 0 ? (
-            <div className="empty-card">No messages yet. Start the match conversation!</div>
+            <div className="empty-card">No messages yet. Start the conversation!</div>
           ) : (
             messages.map((m) => {
-              const isMe = user?.id === m.userId;
-              const initials = m.userName.slice(0, 2).toUpperCase();
+              const isOwn = user?.id === m.userId;
+              const time = new Date(m.createdAt).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+              });
               return (
-                <div key={m.id} className={`chat-bubble ${isMe ? 'is-me' : ''}`}>
+                <div key={m.id} className={`chat-bubble-row ${isOwn ? 'is-own' : ''}`}>
                   <div className="chat-avatar" aria-hidden="true">
-                    {initials}
+                    {getInitial(m.userName)}
                   </div>
-                  <div className="chat-bubble-body">
+                  <div className="chat-bubble">
                     <div className="chat-bubble-meta">
                       <span className="chat-author">{m.userName}</span>
-                      <span className="chat-time">
-                        {new Date(m.createdAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                      </span>
+                      <span className="chat-time">{time}</span>
                     </div>
                     <div className="chat-text">{m.text}</div>
                   </div>
@@ -117,23 +114,31 @@ export function ChatTab({
         )}
 
         {!user ? (
-          <div className="auth-prompt-card" style={{ marginTop: '0.75rem' }}>
+          <div className="auth-prompt" style={{ marginTop: '0.75rem' }}>
+            <p className="muted-inline">Sign in to join the live fan conversation.</p>
             <button type="button" className="btn-primary" onClick={onRequireAuth}>
-              Sign In to Join Chat
+              Sign In to Chat
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="ask-form" style={{ marginTop: '0.75rem', marginBottom: 0 }}>
+          <form
+            onSubmit={handleSubmit}
+            className="ask-form"
+            style={{ marginTop: '0.75rem', marginBottom: 0 }}
+          >
             <input
               type="text"
               value={draft}
               onChange={(e) => onDraftChange(e.target.value)}
-              placeholder={isOffline ? 'Reconnect to send chat...' : 'Cheer for your team...'}
+              placeholder="Cheer for your team..."
               maxLength={500}
-              disabled={isOffline}
               aria-label="Chat message"
             />
-            <button type="submit" className="btn-primary" disabled={isOffline || sending || !draft.trim()}>
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={isOffline || sending || !draft.trim()}
+            >
               {isOffline ? 'Offline' : sending ? 'Sending...' : 'Send'}
             </button>
           </form>

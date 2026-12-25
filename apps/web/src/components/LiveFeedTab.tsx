@@ -3,13 +3,14 @@ import { formatBallChip, type FeedBall, type ReconnectReceipt } from '../lib/str
 
 interface LiveFeedTabProps {
   balls: FeedBall[];
+  currentInnings: number;
   receipt: ReconnectReceipt | null;
   onDismissReceipt: () => void;
 }
 
 function describeBallEvent(ball: FeedBall): string {
   if (ball.dismissalType !== 'none') {
-    return `WICKET! ${ball.dismissedPlayer ?? ball.striker} (${ball.dismissalType.replace('_', ' ')}) b ${ball.bowler}`;
+    return `WICKET! ${ball.dismissedPlayer ?? ball.striker} (${ball.dismissalType.replace('_', ' ')}) off ${ball.bowler}`;
   }
   if (ball.extrasType === 'wide') {
     return `Wide ball by ${ball.bowler} (+${ball.extrasRuns})`;
@@ -18,7 +19,7 @@ function describeBallEvent(ball: FeedBall): string {
     return `No-ball by ${ball.bowler} (+${ball.batterRuns + ball.extrasRuns})`;
   }
   if (ball.extrasType === 'bye' || ball.extrasType === 'leg_bye') {
-    return `${ball.extrasType.replace('_', ' ')} (+${ball.extrasRuns})`;
+    return `${ball.extrasType.replace('_', ' ')} (${ball.extrasRuns} run${ball.extrasRuns > 1 ? 's' : ''})`;
   }
   if (ball.batterRuns === 4) return `FOUR! ${ball.striker} off ${ball.bowler}`;
   if (ball.batterRuns === 6) return `SIX! ${ball.striker} off ${ball.bowler}`;
@@ -26,47 +27,52 @@ function describeBallEvent(ball: FeedBall): string {
   return `${ball.batterRuns} run${ball.batterRuns > 1 ? 's' : ''} — ${ball.striker} off ${ball.bowler}`;
 }
 
-interface OverGroup {
-  key: string;
-  innings: number;
-  over: number;
-  totalRuns: number;
-  wickets: number;
-  balls: FeedBall[];
-}
+export function LiveFeedTab({
+  balls,
+  currentInnings,
+  receipt,
+  onDismissReceipt
+}: LiveFeedTabProps) {
+  const inningsBalls = useMemo(
+    () => balls.filter((b) => b.innings === currentInnings),
+    [balls, currentInnings]
+  );
 
-export function LiveFeedTab({ balls, receipt, onDismissReceipt }: LiveFeedTabProps) {
-  const [selectedOverKey, setSelectedOverKey] = useState<string | null>(null);
-
-  const overGroups = useMemo<OverGroup[]>(() => {
-    const map = new Map<string, OverGroup>();
-    for (const ball of balls) {
-      const key = `${ball.innings}-${ball.over}`;
-      let grp = map.get(key);
-      if (!grp) {
-        grp = {
-          key,
-          innings: ball.innings,
-          over: ball.over,
-          totalRuns: 0,
-          wickets: 0,
-          balls: []
-        };
-        map.set(key, grp);
-      }
-      grp.balls.push(ball);
-      grp.totalRuns += ball.batterRuns + ball.extrasRuns;
-      if (ball.dismissalType !== 'none') grp.wickets += 1;
+  const overGroups = useMemo(() => {
+    const map = new Map<number, FeedBall[]>();
+    for (const b of inningsBalls) {
+      const list = map.get(b.over) ?? [];
+      list.push(b);
+      map.set(b.over, list);
     }
-    return [...map.values()].reverse();
-  }, [balls]);
+    return [...map.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([overNumber, list]) => {
+        const totalRuns = list.reduce((s, b) => s + b.batterRuns + b.extrasRuns, 0);
+        const wickets = list.filter((b) => b.dismissalType !== 'none').length;
+        const bowler = list[list.length - 1]?.bowler ?? '';
+        return { overNumber, balls: list, totalRuns, wickets, bowler };
+      });
+  }, [inningsBalls]);
 
-  const latestGroup = overGroups[0] ?? null;
-  const activeGroup =
-    (selectedOverKey ? overGroups.find((g) => g.key === selectedOverKey) : null) ??
-    latestGroup;
-  const isViewingPrevious =
-    Boolean(selectedOverKey) && Boolean(latestGroup) && activeGroup?.key !== latestGroup?.key;
+  const liveOverNumber = overGroups[overGroups.length - 1]?.overNumber ?? null;
+  const [pinnedOver, setPinnedOver] = useState<number | null>(null);
+
+  // Follow live over automatically unless user explicitly selects a past over
+  const activeOverNumber =
+    pinnedOver !== null && overGroups.some((g) => g.overNumber === pinnedOver)
+      ? pinnedOver
+      : liveOverNumber;
+
+  const isViewingLiveOver = activeOverNumber === liveOverNumber;
+  const selectedGroup =
+    overGroups.find((g) => g.overNumber === activeOverNumber) ??
+    overGroups[overGroups.length - 1] ??
+    null;
+
+  const selectedIndex = selectedGroup
+    ? overGroups.findIndex((g) => g.overNumber === selectedGroup.overNumber)
+    : -1;
 
   return (
     <div className="tab-panel">
@@ -87,81 +93,103 @@ export function LiveFeedTab({ balls, receipt, onDismissReceipt }: LiveFeedTabPro
         <div className="empty-card">Waiting for the first simulated delivery...</div>
       ) : (
         <>
-          <div className="over-selector-bar">
-            <div className="over-selector-header">
-              <span className="section-label">Overs</span>
-              {isViewingPrevious && latestGroup && (
+          {/* Over Selector Navigation */}
+          <div className="over-nav-card">
+            <div className="over-nav-header">
+              <span className="over-nav-title">
+                Innings {currentInnings} · Select Over
+              </span>
+              <div className="over-nav-controls">
                 <button
                   type="button"
-                  className="jump-live-btn"
-                  onClick={() => setSelectedOverKey(null)}
+                  className="btn-ghost-sm"
+                  disabled={selectedIndex <= 0}
+                  onClick={() => {
+                    const prev = overGroups[selectedIndex - 1];
+                    if (prev) setPinnedOver(prev.overNumber);
+                  }}
                 >
-                  Jump to Live Over (Ov {latestGroup.over})
+                  ‹ Prev
                 </button>
-              )}
+                <button
+                  type="button"
+                  className="btn-ghost-sm"
+                  disabled={selectedIndex >= overGroups.length - 1}
+                  onClick={() => {
+                    const next = overGroups[selectedIndex + 1];
+                    if (next) {
+                      setPinnedOver(
+                        next.overNumber === liveOverNumber ? null : next.overNumber
+                      );
+                    }
+                  }}
+                >
+                  Next ›
+                </button>
+                {!isViewingLiveOver && liveOverNumber !== null && (
+                  <button
+                    type="button"
+                    className="btn-live-jump"
+                    onClick={() => setPinnedOver(null)}
+                  >
+                    Live: Ov {liveOverNumber}
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="over-pills" role="tablist" aria-label="Select over">
-              {overGroups.map((grp, idx) => {
-                const isLive = idx === 0;
-                const isSelected = activeGroup?.key === grp.key;
+            <div className="over-pills-row" role="tablist" aria-label="Overs">
+              {overGroups.map((g) => {
+                const isSelected = g.overNumber === activeOverNumber;
+                const isLive = g.overNumber === liveOverNumber;
                 return (
                   <button
-                    key={grp.key}
+                    key={g.overNumber}
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
                     className={`over-pill ${isSelected ? 'selected' : ''} ${isLive ? 'is-live' : ''}`}
-                    onClick={() => setSelectedOverKey(isLive ? null : grp.key)}
+                    onClick={() => setPinnedOver(isLive ? null : g.overNumber)}
                   >
-                    <span className="over-pill-title">
-                      {isLive && <span className="over-live-dot" aria-hidden="true" />}
-                      Inn {grp.innings} · Ov {grp.over}
-                    </span>
-                    <span className="over-pill-runs">
-                      {grp.totalRuns}r{grp.wickets > 0 ? ` · ${grp.wickets}w` : ''}
-                    </span>
+                    Ov {g.overNumber}
+                    {isLive && <span className="over-live-dot" aria-label="Current over" />}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {activeGroup && (
-            <section className="over-detail-card" aria-label={`Over ${activeGroup.over} deliveries`}>
-              <div className="over-detail-header">
+          {/* Selected Over Summary + Balls */}
+          {selectedGroup && (
+            <div className="selected-over-card">
+              <div className="selected-over-head">
                 <div>
-                  <h3 className="over-detail-title">
-                    Innings {activeGroup.innings} · Over {activeGroup.over}
-                    {activeGroup.key === latestGroup?.key && (
-                      <span className="live-tag">LIVE</span>
+                  <strong>
+                    Over {selectedGroup.overNumber}{' '}
+                    {selectedGroup.overNumber === liveOverNumber && (
+                      <span className="tag-live-inline">LIVE</span>
                     )}
-                  </h3>
-                  <span className="muted-inline" style={{ fontSize: '0.8rem' }}>
-                    {activeGroup.balls.length} deliveries · {activeGroup.totalRuns} runs
-                    {activeGroup.wickets > 0 ? ` · ${activeGroup.wickets} wicket(s)` : ''}
+                  </strong>
+                  <span className="muted-inline" style={{ marginLeft: '0.5rem', fontSize: '0.82rem' }}>
+                    Bowler: {selectedGroup.bowler}
                   </span>
                 </div>
-                <div className="over-mini-chips">
-                  {activeGroup.balls.map((b) => {
-                    const chip = formatBallChip(b);
-                    return (
-                      <span key={b.seq} className={`ball-chip sm chip-${chip.tone}`}>
-                        {chip.label}
-                      </span>
-                    );
-                  })}
+                <div className="selected-over-totals">
+                  <span>{selectedGroup.totalRuns} runs</span>
+                  {selectedGroup.wickets > 0 && (
+                    <span className="wicket-pill">{selectedGroup.wickets} W</span>
+                  )}
                 </div>
               </div>
 
               <ul className="feed-list">
-                {[...activeGroup.balls].reverse().map((ball) => {
+                {[...selectedGroup.balls].reverse().map((ball) => {
                   const chip = formatBallChip(ball);
                   return (
                     <li key={ball.seq} className="feed-item">
                       <div className="feed-item-top">
                         <span className="over-tag">
-                          Ball {ball.over - 1}.{ball.ballInOver} · #{ball.seq}
+                          {ball.over - 1}.{ball.ballInOver} · seq #{ball.seq}
                         </span>
                         <span className={`ball-chip chip-${chip.tone}`}>{chip.label}</span>
                       </div>
@@ -182,7 +210,7 @@ export function LiveFeedTab({ balls, receipt, onDismissReceipt }: LiveFeedTabPro
                   );
                 })}
               </ul>
-            </section>
+            </div>
           )}
         </>
       )}

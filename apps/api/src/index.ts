@@ -58,6 +58,7 @@ async function main() {
 
   const pubsub = redisUrl ? createRedisPubSub(redisUrl) : createInMemoryPubSub();
   const rateLimitRedis = redisUrl ? new Redis(redisUrl, { maxRetriesPerRequest: 2 }) : null;
+  rateLimitRedis?.on('error', (err) => console.error('[redis-ratelimit] error:', err.message));
   const rateLimiter = rateLimitRedis
     ? new RedisSlidingWindowRateLimiter(rateLimitRedis)
     : new InMemorySlidingWindowRateLimiter();

@@ -32,8 +32,10 @@ export function createInMemoryPubSub(): PubSubBus {
 
 export function createRedisPubSub(redisUrl: string): PubSubBus {
   const prefix = process.env.REDIS_KEY_PREFIX ?? 'krikbuzz:';
-  const pub = new Redis(redisUrl, { maxRetriesPerRequest: 3 });
-  const sub = new Redis(redisUrl, { maxRetriesPerRequest: 3 });
+  const pub = new Redis(redisUrl, { maxRetriesPerRequest: null });
+  const sub = new Redis(redisUrl, { maxRetriesPerRequest: null });
+  pub.on('error', (err) => console.error('[redis-pub] error:', err.message));
+  sub.on('error', (err) => console.error('[redis-sub] error:', err.message));
   const handlers = new Map<string, Set<PubSubHandler>>();
 
   sub.on('message', (prefixedChannel: string, message: string) => {

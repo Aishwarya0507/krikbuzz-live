@@ -3,8 +3,7 @@ services:
     name: krikbuzz-web
     runtime: docker
     dockerfilePath: ./Dockerfile
-    plan: starter
-    numInstances: 2
+    plan: free
     healthCheckPath: /api/health
     preDeployCommand: npm run db:migrate --workspace=@krikbuzz/api
     envVars:
@@ -16,16 +15,20 @@ services:
         value: web
       - key: SERVE_WEB
         value: "true"
+      - key: ENABLE_INLINE_SIMULATOR
+        value: "true"
+      - key: ENABLE_INLINE_AI_WORKER
+        value: "true"
+      - key: SIMULATOR_INTERVAL_MS
+        value: "2000"
       - key: TRUST_PROXY_HOPS
         value: "1"
       - key: DATABASE_SSL_MODE
         value: require
       - key: DATABASE_POOL_MAX
-        value: "8"
+        value: "10"
       - key: DATABASE_URL
-        fromDatabase:
-          name: krikbuzz-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: REDIS_URL
@@ -50,63 +53,3 @@ services:
         sync: false
       - key: BOOTSTRAP_ADMIN_PASSWORD
         sync: false
-
-  - type: worker
-    name: krikbuzz-simulator
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    plan: starter
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PROCESS_ROLE
-        value: simulator
-      - key: SIMULATOR_INTERVAL_MS
-        value: "2000"
-      - key: DATABASE_SSL_MODE
-        value: require
-      - key: DATABASE_POOL_MAX
-        value: "4"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: krikbuzz-db
-          property: connectionString
-
-  - type: worker
-    name: krikbuzz-worker
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    plan: starter
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PROCESS_ROLE
-        value: worker
-      - key: DATABASE_SSL_MODE
-        value: require
-      - key: DATABASE_POOL_MAX
-        value: "6"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: krikbuzz-db
-          property: connectionString
-      - key: REDIS_URL
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: GEMINI_MODEL
-        value: gemini-3.5-flash-lite
-      - key: PUSH_ENABLED
-        value: "true"
-      - key: VAPID_PUBLIC_KEY
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
-      - key: VAPID_SUBJECT
-        sync: false
-
-databases:
-  - name: krikbuzz-db
-    plan: basic-256mb
-    databaseName: krikbuzz
-    user: krikbuzz

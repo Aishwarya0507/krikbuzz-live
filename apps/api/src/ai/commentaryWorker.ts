@@ -133,8 +133,7 @@ export class AiCommentaryWorker {
     this.model =
       options?.model ??
       process.env.AI_COMMENTARY_MODEL ??
-      process.env.GEMINI_MODEL ??
-      'gemini-3.1-flash-lite';
+      'gemini-3.5-flash';
     this.hasActiveViewers = options?.hasActiveViewers;
   }
 
@@ -191,27 +190,41 @@ export class AiCommentaryWorker {
       return;
     }
 
+    const candidateModels = [
+      ...new Set([this.model, 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'])
+    ];
+
     try {
       const systemInstruction =
         'You are a cricket commentator. Write 1-2 crisp sentences of live commentary using ONLY the provided JSON fact packet (ball outcome, match conditions: venue/pitch/weather/phase, batter/bowler stats, and match situation). NEVER invent ball speeds, shot directions, crowd reactions, or unprovided career stats.';
 
       const prompt = `Generate grounded commentary for this delivery:\n${JSON.stringify(packet)}`;
-      const result = await this.provider.generateJson<unknown>({
-        model: this.model,
-        systemInstruction,
-        prompt,
-        jsonSchema: COMMENTARY_JSON_SCHEMA
-      });
 
-      const validated = validateCommentaryOutput(result.data, packet);
-      await this.saveCommentaryAndBroadcast(
-        jobId,
-        packet,
-        validated.commentary,
-        'ready',
-        result.provider,
-        result.model
-      );
+      let lastErr: unknown;
+      for (const model of candidateModels) {
+        try {
+          const result = await this.provider.generateJson<unknown>({
+            model,
+            systemInstruction,
+            prompt,
+            jsonSchema: COMMENTARY_JSON_SCHEMA
+          });
+
+          const validated = validateCommentaryOutput(result.data, packet);
+          await this.saveCommentaryAndBroadcast(
+            jobId,
+            packet,
+            validated.commentary,
+            'ready',
+            result.provider,
+            result.model
+          );
+          return;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr;
     } catch {
       if (attempt < this.maxRetries) {
         const backoffSec = Math.min(2 ** attempt, 16);

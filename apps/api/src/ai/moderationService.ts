@@ -63,20 +63,25 @@ export async function moderateChatMessage(
     throw new ModerationUnavailableError();
   }
 
-  const model =
+  const primaryModel =
     process.env.AI_MODERATION_MODEL ?? 'gemini-3.6-flash';
+  const candidateModels = [...new Set([primaryModel, 'gemini-3.5-flash', 'gemini-3.1-flash-lite'])];
 
-  try {
-    const res = await provider.generateJson<unknown>({
-      model,
-      systemInstruction:
-        'You moderate live cricket fan chat in English and Hindi/Hinglish. Allow normal cricket slang and excitement (e.g. "killer yorker", "bowler is on fire", "what a smash"). Reject abuse, slurs, harassment, hate speech, threats, or quoted abuse.',
-      prompt: `Classify this chat message:\n${JSON.stringify(text)}`,
-      jsonSchema: MODERATION_JSON_SCHEMA,
-      timeoutMs: 5000
-    });
-    return ModerationOutputSchema.parse(res.data);
-  } catch {
-    throw new ModerationUnavailableError();
+  for (const model of candidateModels) {
+    try {
+      const res = await provider.generateJson<unknown>({
+        model,
+        systemInstruction:
+          'You moderate live cricket fan chat in English and Hindi/Hinglish. Allow normal cricket slang and excitement (e.g. "killer yorker", "bowler is on fire", "what a smash"). Reject abuse, slurs, harassment, hate speech, threats, or quoted abuse.',
+        prompt: `Classify this chat message:\n${JSON.stringify(text)}`,
+        jsonSchema: MODERATION_JSON_SCHEMA,
+        timeoutMs: 4500
+      });
+      return ModerationOutputSchema.parse(res.data);
+    } catch {
+      // Try next fallback Gemini model on transient 503 demand spike or 429
+    }
   }
+
+  throw new ModerationUnavailableError();
 }

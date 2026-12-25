@@ -17,6 +17,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { createChatRouter } from './routes/chat.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
+import { createPushRouter } from './routes/push.js';
 import { InMemorySlidingWindowRateLimiter, type RateLimiter } from './services/rateLimiter.js';
 import { requireAuth, requireRole } from './auth/middleware.js';
 import {
@@ -80,6 +81,7 @@ export function createApp(deps: AppDependencies = {}) {
     const db = deps.db;
     const rateLimiter = deps.rateLimiter ?? new InMemorySlidingWindowRateLimiter();
     app.use('/api/auth', createAuthRouter(db));
+    app.use('/api/push', createPushRouter(db));
     app.use('/api/matches', createMatchesRouter(db));
     app.use('/api/matches', createPredictionsRouter(db));
     app.use('/api/matches', createAskRouter(db, deps.aiProvider ?? null));

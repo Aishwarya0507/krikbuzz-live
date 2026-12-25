@@ -16,6 +16,7 @@ import {
   InMemorySlidingWindowRateLimiter,
   RedisSlidingWindowRateLimiter
 } from './services/rateLimiter.js';
+import { createWebPushSenderFromEnv, WicketPushWorker } from './services/pushWorker.js';
 import { SimulatorRunner } from './services/simulator.js';
 
 const port = Number(process.env.PORT ?? 3001);
@@ -69,6 +70,7 @@ async function main() {
   let inlineSimulator: SimulatorRunner | null = null;
   let aiWorker: AiCommentaryWorker | null = null;
   let highlightsWorker: InningsHighlightsWorker | null = null;
+  let pushWorker: WicketPushWorker | null = null;
 
   if (db) {
     hub = new WsHub(server, db, pubsub);
@@ -81,7 +83,9 @@ async function main() {
       aiWorker.start();
       highlightsWorker = new InningsHighlightsWorker(db, aiProvider);
       highlightsWorker.start();
-      console.log('[krikbuzz-api] AI commentary & highlights workers enabled');
+      pushWorker = new WicketPushWorker(db, createWebPushSenderFromEnv());
+      pushWorker.start();
+      console.log('[krikbuzz-api] AI commentary, highlights & push workers enabled');
     }
     if (process.env.ENABLE_INLINE_SIMULATOR === 'true') {
       inlineSimulator = new SimulatorRunner(db);
@@ -95,6 +99,7 @@ async function main() {
   });
 
   const shutdown = async () => {
+    pushWorker?.stop();
     highlightsWorker?.stop();
     aiWorker?.stop();
     inlineSimulator?.stop();

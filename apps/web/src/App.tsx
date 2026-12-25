@@ -8,6 +8,7 @@ import { ScoreboardHero } from './components/ScoreboardHero.js';
 import { ScorecardTab } from './components/ScorecardTab.js';
 import { useAuth } from './hooks/useAuth.js';
 import { useMatchStream } from './hooks/useMatchStream.js';
+import { useWicketPush } from './hooks/useWicketPush.js';
 
 type MobileTab = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 type LeftTab = 'live' | 'scorecard';
@@ -23,6 +24,7 @@ export function App() {
 
   const auth = useAuth();
   const stream = useMatchStream('demo');
+  const push = useWicketPush(auth.token);
 
   const latestBall = stream.balls[stream.balls.length - 1];
   const milestoneAnnouncement =
@@ -66,6 +68,18 @@ export function App() {
             >
               {stream.manualOffline ? 'Reconnect' : 'Test Disconnect'}
             </button>
+
+            {auth.user && push.available && (
+              <button
+                type="button"
+                className="btn-outline"
+                disabled={push.busy}
+                onClick={() => void push.togglePush()}
+                title="Opt in or out of background wicket notifications"
+              >
+                {push.subscribed ? 'Wicket Alerts: On' : 'Wicket Alerts'}
+              </button>
+            )}
 
             {auth.user ? (
               <div className="user-pill">

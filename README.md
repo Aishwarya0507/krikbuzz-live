@@ -16,6 +16,8 @@
 3. Click **Sign In -> Sign Up** to create a fan account and test **Predict & Ranks**, **Fan Chat** (`422` moderation / `429` 5-per-10s limit), and **Ask AI** (evidence + `asOfSeq` + refusals).
 
 ## Documentation & Reports
+- [Architecture & Data Model](ARCHITECTURE.md)
+- [Environment Template](.env.example)
 - [API Contracts & Checklist](docs/CONTRACTS.md)
 - [Assumptions Register](docs/ASSUMPTIONS.md)
 - [Operations & Deployment Runbook](docs/OPERATIONS.md)

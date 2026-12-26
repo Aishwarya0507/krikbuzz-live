@@ -51,9 +51,6 @@ export function HeroBanner({ match, onJumpToCommentary, onJumpToAsk }: HeroBanne
             {match.teamB}
           </span>
         </h1>
-        <p className="hero-subtitle">
-          {match.conditions.venue} · {match.conditions.pitch} · {match.conditions.weather}
-        </p>
 
         <div className="hero-actions">
           <motion.button

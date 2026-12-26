@@ -193,12 +193,6 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
             )}
           </div>
         </div>
-
-        <div className="mc-conditions-bar">
-          <span>{match.conditions.pitch}</span>
-          <span aria-hidden="true">·</span>
-          <span>{match.conditions.weather}</span>
-        </div>
       </div>
     </section>
   );

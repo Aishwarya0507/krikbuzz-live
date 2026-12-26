@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090D12"/>
+      <stop offset="55%" stop-color="#0F1C1A"/>
+      <stop offset="100%" stop-color="#0A2E25"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="65%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#090D12" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ballGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="55%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#450A0A"/>
+    </radialGradient>
+    <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+  <!-- Stadium floodlight flares -->
+  <circle cx="150" cy="80" r="6" fill="#E2E8F0" opacity="0.8"/>
+  <circle cx="650" cy="70" r="7" fill="#A7F3D0" opacity="0.85"/>
+  <polygon points="150,80 60,330 260,330" fill="#10B981" opacity="0.06"/>
+  <polygon points="650,70 480,330 780,330" fill="#34D399" opacity="0.08"/>
+  <!-- Turf -->
+  <path d="M0 320 Q400 285 800 320 L800 450 L0 450 Z" fill="url(#turf)"/>
+  <line x1="0" y1="345" x2="800" y2="345" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+  <!-- Glowing LED Stumps -->
+  <g transform="translate(500, 145)">
+    <rect x="0" y="10" width="12" height="190" rx="6" fill="#F8FAFC"/>
+    <rect x="34" y="10" width="12" height="190" rx="6" fill="#F8FAFC"/>
+    <rect x="68" y="10" width="12" height="190" rx="6" fill="#F8FAFC"/>
+    <!-- LED glow strips -->
+    <rect x="2" y="18" width="8" height="175" rx="4" fill="#34D399" opacity="0.45"/>
+    <rect x="36" y="18" width="8" height="175" rx="4" fill="#34D399" opacity="0.45"/>
+    <rect x="70" y="18" width="8" height="175" rx="4" fill="#34D399" opacity="0.45"/>
+    <!-- Bails -->
+    <rect x="2" y="2" width="36" height="9" rx="4" fill="#FBBF24"/>
+    <rect x="42" y="2" width="36" height="9" rx="4" fill="#FBBF24"/>
+  </g>
+  <!-- Red Leather Cricket Ball -->
+  <g transform="translate(275, 292)">
+    <ellipse cx="0" cy="52" rx="64" ry="14" fill="#000000" opacity="0.5"/>
+    <circle cx="0" cy="0" r="56" fill="url(#ballGrad)"/>
+    <path d="M-38 -38 Q0 0 38 38" fill="none" stroke="#FDE68A" stroke-width="3.5" stroke-dasharray="5 4"/>
+    <path d="M-32 -44 Q6 -6 44 32" fill="none" stroke="#FDE68A" stroke-width="2" stroke-dasharray="5 4" opacity="0.8"/>
+    <ellipse cx="-18" cy="-20" rx="16" ry="9" transform="rotate(-30 -18 -20)" fill="#FFFFFF" opacity="0.22"/>
+  </g>
+</svg>

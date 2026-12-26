@@ -1,4 +1,6 @@
 import { formatBallChip, type FeedBall, type MatchViewInfo } from '../lib/streamReducer.js';
+import { MapPinIcon } from './Icons.js';
+import { PlayerAvatar } from './PlayerAvatar.js';
 
 interface ScoreboardHeroProps {
   match: MatchViewInfo;
@@ -23,7 +25,6 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
   const currentOverBalls = inningsBalls.filter((b) => b.over === currentOverNum);
   const recentBalls = currentOverBalls.length > 0 ? currentOverBalls : inningsBalls.slice(-6);
 
-  // Compute live striker / non-striker / bowler quick stats from recent window
   const batterStats = new Map<string, { runs: number; balls: number }>();
   const bowlerStats = new Map<string, { legalBalls: number; runs: number; wickets: number }>();
 
@@ -49,81 +50,99 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
   const bowlerStat = latestBall ? bowlerStats.get(latestBall.bowler) : undefined;
 
   const ballsRemaining = Math.max(0, 120 - match.score.legalBalls);
-  const runsNeeded = match.score.target ? Math.max(0, match.score.target - match.score.runs) : null;
+  const runsNeeded =
+    match.score.target !== null && match.score.target !== undefined
+      ? Math.max(0, match.score.target - match.score.runs)
+      : null;
   const reqRate =
     runsNeeded !== null && ballsRemaining > 0
       ? ((runsNeeded * 6) / ballsRemaining).toFixed(2)
       : null;
 
+  const phaseLabel =
+    currentOverNum <= 6 ? 'Powerplay' : currentOverNum <= 15 ? 'Middle Overs' : 'Death Overs';
+
   return (
-    <section className="match-card" aria-label="Live Match Scoreboard">
-      {/* Top Meta Strip */}
+    <section className="match-card" aria-label="Live Match Overview">
+      {/* Top Meta Bar */}
       <div className="mc-header">
-        <div className="mc-title-group">
-          <span className="mc-live-tag">
-            <span className="mc-pulse" aria-hidden="true" />
+        <div className="mc-meta-left">
+          <span className="mc-live-pill">
+            <span className="mc-live-dot" aria-hidden="true" />
             LIVE · INNINGS {match.currentInnings}
           </span>
           <span className="mc-venue">
+            <MapPinIcon className="icon-sm" />
             {match.conditions.venue} · {match.conditions.timeContext}
           </span>
         </div>
         <span className="badge-demo">Simulated demo</span>
       </div>
 
-      {/* Main Matchup & Score */}
-      <div className="mc-body">
-        <div className="mc-team-block">
-          <div className="mc-team-row">
-            <span className="team-crest crest-batting" aria-hidden="true">
-              {getTeamAbbr(match.battingTeam)}
-            </span>
-            <div>
-              <div className="mc-team-name">{match.battingTeam}</div>
-              <div className="mc-vs-sub">vs {match.bowlingTeam}</div>
+      {/* Matchup & Primary Score */}
+      <div className="mc-main">
+        <div className="mc-teams-col">
+          <div className="mc-team-line mc-team-active">
+            <div className="mc-team-identity">
+              <span className="team-crest crest-batting" aria-hidden="true">
+                {getTeamAbbr(match.battingTeam)}
+              </span>
+              <div>
+                <div className="mc-team-name">
+                  {match.battingTeam} <span className="mc-bat-tag">Batting</span>
+                </div>
+                <div className="mc-phase-sub">{phaseLabel}</div>
+              </div>
+            </div>
+            <div className="mc-score-readout">
+              <span className="mc-runs">
+                {match.score.runs}/{match.score.wickets}
+              </span>
+              <span className="mc-overs">({match.score.oversDisplay} ov)</span>
             </div>
           </div>
 
-          <div className="mc-score-line">
-            <span className="mc-runs">
-              {match.score.runs}/{match.score.wickets}
-            </span>
-            <span className="mc-overs">{match.score.oversDisplay} ov</span>
+          <div className="mc-team-line mc-team-bowling">
+            <div className="mc-team-identity">
+              <span className="team-crest crest-bowling" aria-hidden="true">
+                {getTeamAbbr(match.bowlingTeam)}
+              </span>
+              <div className="mc-team-name-muted">{match.bowlingTeam}</div>
+            </div>
+            <div className="mc-bowling-status">
+              {match.score.target !== null && match.score.target !== undefined
+                ? `Target ${match.score.target}`
+                : 'Bowling'}
+            </div>
           </div>
         </div>
 
+        {/* Key Match Stats */}
         <div className="mc-stats-grid">
           <div className="mc-stat-box">
             <span className="mc-stat-label">CRR</span>
             <span className="mc-stat-val">{match.score.runRate}</span>
           </div>
-          {match.score.target !== null && match.score.target !== undefined ? (
-            <>
-              <div className="mc-stat-box">
-                <span className="mc-stat-label">Target</span>
-                <span className="mc-stat-val">{match.score.target}</span>
-              </div>
-              <div className="mc-stat-box mc-stat-highlight">
-                <span className="mc-stat-label">Need</span>
-                <span className="mc-stat-val">
-                  {runsNeeded} ({ballsRemaining}b)
-                </span>
-              </div>
-              {reqRate && (
-                <div className="mc-stat-box">
-                  <span className="mc-stat-label">RRR</span>
-                  <span className="mc-stat-val">{reqRate}</span>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="mc-stat-box">
-              <span className="mc-stat-label">Phase</span>
+          {runsNeeded !== null && (
+            <div className="mc-stat-box mc-stat-chase">
+              <span className="mc-stat-label">Need</span>
               <span className="mc-stat-val">
-                {currentOverNum <= 6 ? 'Powerplay' : currentOverNum <= 15 ? 'Middle' : 'Death'}
+                {runsNeeded} off {ballsRemaining}b
               </span>
             </div>
           )}
+          {reqRate !== null && (
+            <div className="mc-stat-box">
+              <span className="mc-stat-label">RRR</span>
+              <span className="mc-stat-val">{reqRate}</span>
+            </div>
+          )}
+          <div className="mc-stat-box">
+            <span className="mc-stat-label">Status</span>
+            <span className="mc-stat-val" style={{ textTransform: 'capitalize' }}>
+              {match.status.replace('_', ' ')}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -131,21 +150,24 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
       {latestBall && (
         <div className="mc-crease-grid">
           <div className="mc-player-pill">
-            <span className="mc-role-tag">BAT*</span>
+            <PlayerAvatar name={latestBall.striker} size="md" />
+            <span className="mc-role-tag role-bat">BAT*</span>
             <span className="mc-player-name">{latestBall.striker}</span>
             <span className="mc-player-fig">
               {strikerStat ? `${strikerStat.runs} (${strikerStat.balls})` : '0 (0)'}
             </span>
           </div>
           <div className="mc-player-pill">
-            <span className="mc-role-tag">BAT</span>
+            <PlayerAvatar name={latestBall.nonStriker} size="md" />
+            <span className="mc-role-tag role-bat">BAT</span>
             <span className="mc-player-name">{latestBall.nonStriker}</span>
             <span className="mc-player-fig">
               {nonStrikerStat ? `${nonStrikerStat.runs} (${nonStrikerStat.balls})` : '0 (0)'}
             </span>
           </div>
           <div className="mc-player-pill">
-            <span className="mc-role-tag">BOWL</span>
+            <PlayerAvatar name={latestBall.bowler} size="md" />
+            <span className="mc-role-tag role-bowl">BOWL</span>
             <span className="mc-player-name">{latestBall.bowler}</span>
             <span className="mc-player-fig">
               {bowlerStat
@@ -156,35 +178,35 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
         </div>
       )}
 
-      {/* Current Over Timeline */}
-      <div className="mc-over-strip" aria-label={`Over ${currentOverNum} deliveries`}>
-        <span className="mc-over-label">Over {currentOverNum}:</span>
-        <div className="mc-chips">
-          {recentBalls.length === 0 ? (
-            <span className="muted-inline" style={{ fontSize: '0.8rem' }}>
-              Waiting for first ball
-            </span>
-          ) : (
-            recentBalls.map((b) => {
-              const chip = formatBallChip(b);
-              return (
-                <span
-                  key={b.seq}
-                  className={`ball-chip chip-${chip.tone}`}
-                  title={`Ov ${b.over - 1}.${b.ballInOver} (#${b.seq})`}
-                >
-                  {chip.label}
-                </span>
-              );
-            })
-          )}
+      {/* Over Timeline + Stored Conditions */}
+      <div className="mc-footer-row">
+        <div className="mc-over-strip" aria-label={`Over ${currentOverNum} deliveries`}>
+          <span className="mc-over-label">Over {currentOverNum}:</span>
+          <div className="mc-chips">
+            {recentBalls.length === 0 ? (
+              <span className="muted-inline">Waiting for first ball</span>
+            ) : (
+              recentBalls.map((b) => {
+                const chip = formatBallChip(b);
+                return (
+                  <span
+                    key={b.seq}
+                    className={`ball-chip chip-${chip.tone}`}
+                    title={`Ov ${b.over - 1}.${b.ballInOver} (#${b.seq})`}
+                  >
+                    {chip.label}
+                  </span>
+                );
+              })
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className="mc-conditions-bar">
-        <span>{match.conditions.pitch}</span>
-        <span>·</span>
-        <span>{match.conditions.weather}</span>
+        <div className="mc-conditions-bar">
+          <span>{match.conditions.pitch}</span>
+          <span aria-hidden="true">·</span>
+          <span>{match.conditions.weather}</span>
+        </div>
       </div>
     </section>
   );

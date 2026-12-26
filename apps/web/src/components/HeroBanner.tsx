@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import type { MatchViewInfo } from '../lib/streamReducer.js';
+
+interface HeroBannerProps {
+  match: MatchViewInfo;
+  onJumpToCommentary: () => void;
+  onJumpToAsk: () => void;
+}
+
+export function HeroBanner({ match, onJumpToCommentary, onJumpToAsk }: HeroBannerProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <section className="hero-banner" aria-label="Match Centre Hero">
+      {!imgFailed && (
+        <img
+          src="/images/stadium-hero.jpg"
+          alt="Floodlit cricket stadium at night during a T20 match"
+          className="hero-stadium-img"
+          onError={() => setImgFailed(true)}
+        />
+      )}
+
+      <div className="hero-scrim" aria-hidden="true" />
+
+      <div className="hero-content">
+        <div className="hero-eyebrow-row">
+          <span className="hero-live-badge">
+            <span className="hero-live-dot" />
+            LIVE MATCH CENTRE
+          </span>
+          <span className="hero-demo-pill">Simulated Demo</span>
+        </div>
+
+        <h1 className="hero-title">
+          {match.teamA} vs {match.teamB}
+        </h1>
+        <p className="hero-subtitle">
+          {match.conditions.venue} · {match.conditions.pitch} · {match.conditions.weather}
+        </p>
+
+        <div className="hero-actions">
+          <button type="button" className="hero-cta-primary" onClick={onJumpToCommentary}>
+            Live Commentary
+          </button>
+          <button type="button" className="hero-cta-secondary" onClick={onJumpToAsk}>
+            Ask Match AI ↓
+          </button>
+        </div>
+      </div>
+
+      <div className="hero-stats-strip">
+        <div className="hero-stat-item">
+          <strong className="hero-stat-num">
+            {match.score.runs}/{match.score.wickets}
+          </strong>
+          <span className="hero-stat-label">
+            {match.battingTeam} ({match.score.oversDisplay} ov)
+          </span>
+        </div>
+        <div className="hero-stat-item">
+          <strong className="hero-stat-num">{match.score.runRate}</strong>
+          <span className="hero-stat-label">Current Run Rate</span>
+        </div>
+        <div className="hero-stat-item">
+          <strong className="hero-stat-num">Innings {match.currentInnings}</strong>
+          <span className="hero-stat-label">
+            {match.status === 'live' ? 'Live In Progress' : match.status.replace('_', ' ')}
+          </span>
+        </div>
+        <div className="hero-stat-item">
+          <strong className="hero-stat-num">#{match.lastSeq}</strong>
+          <span className="hero-stat-label">Verified Delivery Seq</span>
+        </div>
+      </div>
+    </section>
+  );
+}

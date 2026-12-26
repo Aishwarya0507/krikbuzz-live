@@ -46,7 +46,7 @@ export function ChatTab({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!token || !draft.trim() || isOffline) return;
+    if (!token || !draft.trim() || isOffline || sending) return;
     setSending(true);
     setError(null);
     try {
@@ -75,8 +75,11 @@ export function ChatTab({
     <div className="tab-panel">
       <section className="panel-card chat-card">
         <div className="panel-head">
-          <h3>Live Fan Chat</h3>
-          <span className="rule-badge">AI-Moderated · 5 msgs / 10s</span>
+          <div>
+            <h3>Live Fan Chat</h3>
+            <span className="panel-sub">AI-Moderated · Max 5 msgs / 10s</span>
+          </div>
+          <span className="rule-badge">{messages.length} msgs</span>
         </div>
 
         <div className="chat-list" aria-label="Chat messages">
@@ -96,7 +99,7 @@ export function ChatTab({
                   </div>
                   <div className="chat-bubble">
                     <div className="chat-bubble-meta">
-                      <span className="chat-author">{m.userName}</span>
+                      <span className="chat-author">{isOwn ? `${m.userName} (You)` : m.userName}</span>
                       <span className="chat-time">{time}</span>
                     </div>
                     <div className="chat-text">{m.text}</div>
@@ -121,26 +124,29 @@ export function ChatTab({
             </button>
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="ask-form"
-            style={{ marginTop: '0.75rem', marginBottom: 0 }}
-          >
-            <input
-              type="text"
-              value={draft}
-              onChange={(e) => onDraftChange(e.target.value)}
-              placeholder="Cheer for your team..."
-              maxLength={500}
-              aria-label="Chat message"
-            />
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={isOffline || sending || !draft.trim()}
-            >
-              {isOffline ? 'Offline' : sending ? 'Sending...' : 'Send'}
-            </button>
+          <form onSubmit={handleSubmit} className="composer-stack" style={{ marginTop: '0.75rem' }}>
+            <div className="ask-form" style={{ marginBottom: 0 }}>
+              <input
+                type="text"
+                value={draft}
+                onChange={(e) => onDraftChange(e.target.value)}
+                placeholder={isOffline ? 'Chat paused while offline' : 'Cheer for your team...'}
+                maxLength={500}
+                disabled={isOffline || sending}
+                aria-label="Chat message"
+              />
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={isOffline || sending || !draft.trim()}
+              >
+                {isOffline ? 'Offline' : sending ? 'Sending...' : 'Send'}
+              </button>
+            </div>
+            <div className="composer-meta">
+              <span>Moderated for abuse & spam</span>
+              <span>{draft.length}/500</span>
+            </div>
           </form>
         )}
       </section>

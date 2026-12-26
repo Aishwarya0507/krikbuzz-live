@@ -81,7 +81,7 @@ export function PredictTab({
     : undefined;
 
   const handlePredict = async (bucket: PredictionBucket) => {
-    if (!token || !openOver || isOffline) return;
+    if (!token || !openOver || isOffline || submitting || existingForOpenOver) return;
     setSubmitting(true);
     setFeedback(null);
     try {
@@ -107,7 +107,7 @@ export function PredictTab({
       } else {
         setFeedback({
           kind: 'ok',
-          text: `Locked in "${bucket}" for Innings ${match.currentInnings}, Over ${openOver}!`
+          text: `Confirmed "${bucket} runs" for Innings ${match.currentInnings}, Over ${openOver}.`
         });
         await loadData();
       }
@@ -122,8 +122,15 @@ export function PredictTab({
     <div className="tab-panel predict-stack">
       <section className="panel-card">
         <div className="panel-head">
-          <h3>Over Prediction</h3>
-          <span className="rule-badge">Exact 10 pts · Adjacent 3 pts</span>
+          <div>
+            <h3>Over Prediction</h3>
+            <span className="panel-sub">Exact 10 pts · Adjacent 3 pts</span>
+          </div>
+          {existingForOpenOver ? (
+            <span className="picked-pill">Confirmed</span>
+          ) : openOver !== null && user ? (
+            <span className="open-pill">Open</span>
+          ) : null}
         </div>
 
         {!user ? (
@@ -147,25 +154,30 @@ export function PredictTab({
                 </div>
               </div>
               {existingForOpenOver ? (
-                <span className="picked-pill">Locked: {existingForOpenOver.bucket}</span>
+                <span className="picked-pill">Locked: {existingForOpenOver.bucket} runs</span>
               ) : (
-                <span className="open-pill">Open until 1st ball</span>
+                <span className="open-pill">
+                  {isOffline ? 'Paused offline' : 'Open until 1st ball'}
+                </span>
               )}
             </div>
 
-            <div className="bucket-row">
+            <div className="bucket-row" role="group" aria-label="Over run range choices">
               {BUCKET_META.map(({ bucket, title, subtitle }) => {
                 const isSelected = existingForOpenOver?.bucket === bucket;
                 return (
                   <button
                     key={bucket}
                     type="button"
+                    aria-pressed={isSelected}
                     className={`bucket-btn ${isSelected ? 'selected' : ''}`}
                     disabled={isOffline || submitting || Boolean(existingForOpenOver)}
                     onClick={() => void handlePredict(bucket)}
                   >
                     <span className="bucket-title">{title}</span>
-                    <span className="bucket-sub">{subtitle}</span>
+                    <span className="bucket-sub">
+                      {isSelected ? 'Your locked pick' : subtitle}
+                    </span>
                   </button>
                 );
               })}
@@ -188,12 +200,12 @@ export function PredictTab({
         <section className="panel-card">
           <div className="panel-head">
             <h3>Your Picks</h3>
-            <span className="panel-sub">Current Round</span>
+            <span className="panel-sub">Current Round ({myPredictions.length})</span>
           </div>
           <ul className="mini-list">
             {myPredictions.slice(0, 6).map((p) => (
               <li key={p.id} className="mini-item">
-                <div>
+                <div className="mini-item-left">
                   <strong>
                     Inn {p.innings} · Ov {p.over}
                   </strong>
@@ -221,7 +233,7 @@ export function PredictTab({
           <div className="empty-card">No points awarded in this round yet.</div>
         ) : (
           <div className="table-wrap">
-            <table className="sc-table">
+            <table className="sc-table sc-table-compact">
               <thead>
                 <tr>
                   <th>Rank</th>
@@ -234,7 +246,10 @@ export function PredictTab({
                 {leaderboard.map((row) => (
                   <tr key={row.userId}>
                     <td>
-                      <span className={`rank-badge rank-${row.rank <= 3 ? row.rank : 'other'}`}>
+                      <span
+                        className={`rank-badge rank-${row.rank <= 3 ? row.rank : 'other'}`}
+                        aria-label={`Rank ${row.rank}`}
+                      >
                         #{row.rank}
                       </span>
                     </td>

@@ -1,4 +1,5 @@
 import type { FeedBall, MatchViewInfo } from '../lib/streamReducer.js';
+import { PlayerAvatar } from './PlayerAvatar.js';
 
 interface ScorecardTabProps {
   balls: FeedBall[];
@@ -60,6 +61,13 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
     bowlers.set(b.bowler, bowl);
   }
 
+  const overEntries = [...overTotals.entries()].sort((a, b) => a[0] - b[0]);
+  const maxOverRuns = Math.max(12, ...overEntries.map(([, v]) => v.runs));
+  const latestInningsBall = inningsBalls[inningsBalls.length - 1];
+  const activeStriker = latestInningsBall?.striker;
+  const activeNonStriker = latestInningsBall?.nonStriker;
+  const activeBowler = latestInningsBall?.bowler;
+
   return (
     <div className="tab-panel scorecard-stack">
       {match && (
@@ -81,7 +89,7 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
             <strong className="sc-stat-value">
               {foursTotal}×4 · {sixesTotal}×6
             </strong>
-            <span className="sc-stat-sub">Recent window</span>
+            <span className="sc-stat-sub">Recent window ({inningsBalls.length} balls)</span>
           </div>
           <div className="sc-stat-card">
             <span className="sc-stat-label">Extras</span>
@@ -95,46 +103,65 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
         <div className="empty-card">No deliveries recorded yet for this innings.</div>
       ) : (
         <>
-          {overTotals.size > 0 && (
+          {overEntries.length > 0 && (
             <section className="panel-card" aria-label="Runs per over chart">
               <div className="panel-head">
-                <h3>Over-by-Over Runs (Manhattan)</h3>
-                <span className="panel-sub">{overTotals.size} over(s)</span>
+                <div>
+                  <h3>Runs Per Over</h3>
+                  <span className="panel-sub">
+                    Recent {overEntries.length} over(s) · Max scale {maxOverRuns}
+                  </span>
+                </div>
+                <div className="chart-legend" aria-label="Chart legend">
+                  <span className="legend-item">
+                    <span className="legend-swatch swatch-runs" aria-hidden="true" />
+                    Runs
+                  </span>
+                  <span className="legend-item">
+                    <span className="legend-swatch swatch-wicket" aria-hidden="true" />
+                    Wicket over
+                  </span>
+                </div>
               </div>
               <div className="manhattan-chart">
-                {(() => {
-                  const entries = [...overTotals.entries()].sort((a, b) => a[0] - b[0]);
-                  const maxRuns = Math.max(12, ...entries.map(([, v]) => v.runs));
-                  return entries.map(([overNum, stat]) => {
-                    const heightPct = Math.max(8, Math.round((stat.runs / maxRuns) * 100));
-                    return (
-                      <div key={overNum} className="mh-col" title={`Over ${overNum}: ${stat.runs} runs, ${stat.wickets} wicket(s)`}>
-                        <span className="mh-val">{stat.runs}</span>
-                        <div className="mh-bar-track">
-                          <div
-                            className={`mh-bar ${stat.wickets > 0 ? 'mh-bar-wicket' : ''}`}
-                            style={{ height: `${heightPct}%` }}
-                          >
-                            {stat.wickets > 0 && (
-                              <span className="mh-wkt-dot" aria-label={`${stat.wickets} wicket`}>
-                                W
-                              </span>
-                            )}
-                          </div>
+                {overEntries.map(([overNum, stat]) => {
+                  const heightPct = Math.max(8, Math.round((stat.runs / maxOverRuns) * 100));
+                  return (
+                    <div
+                      key={overNum}
+                      className="mh-col"
+                      title={`Over ${overNum}: ${stat.runs} runs, ${stat.wickets} wicket(s)`}
+                    >
+                      <span className="mh-val">{stat.runs}</span>
+                      <div className="mh-bar-track">
+                        <div
+                          className={`mh-bar ${stat.wickets > 0 ? 'mh-bar-wicket' : ''}`}
+                          style={{ height: `${heightPct}%` }}
+                        >
+                          {stat.wickets > 0 && (
+                            <span className="mh-wkt-dot" aria-label={`${stat.wickets} wicket`}>
+                              W
+                            </span>
+                          )}
                         </div>
-                        <span className="mh-over">{overNum}</span>
                       </div>
-                    );
-                  });
-                })()}
+                      <span className="mh-over">Ov {overNum}</span>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           )}
 
           <section className="panel-card">
             <div className="panel-head">
-              <h3>Batting</h3>
-              <span className="panel-sub">{match?.battingTeam ?? `Innings ${currentInnings}`}</span>
+              <div>
+                <h3>Batting</h3>
+                <span className="panel-sub">
+                  {match?.battingTeam ?? `Innings ${currentInnings}`} · Recent window
+                </span>
+              </div>
+              <span className="rule-badge">Active marked</span>
             </div>
             <div className="table-wrap">
               <table className="sc-table">
@@ -151,15 +178,20 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
                 <tbody>
                   {[...batters.entries()].map(([name, st]) => {
                     const sr = st.balls > 0 ? ((st.runs * 100) / st.balls).toFixed(1) : '0.0';
+                    const isStriker = !st.out && activeStriker === name;
+                    const isNonStriker = !st.out && activeNonStriker === name;
                     return (
-                      <tr key={name}>
+                      <tr key={name} className={isStriker || isNonStriker ? 'row-active' : ''}>
                         <td>
-                          <strong>{name}</strong>{' '}
-                          {st.out ? (
-                            <span className="out-note">({st.out})</span>
-                          ) : (
-                            <span className="not-out">*</span>
-                          )}
+                          <div className="player-cell">
+                            <PlayerAvatar name={name} size="sm" />
+                            <strong>{name}</strong>
+                            {isStriker && <span className="active-tag tag-strike">BAT*</span>}
+                            {isNonStriker && <span className="active-tag tag-crease">BAT</span>}
+                          </div>
+                          <div className="dismissal-sub">
+                            {st.out ? `out (${st.out})` : 'not out'}
+                          </div>
                         </td>
                         <td>
                           <strong>{st.runs}</strong>
@@ -178,8 +210,12 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
 
           <section className="panel-card">
             <div className="panel-head">
-              <h3>Bowling</h3>
-              <span className="panel-sub">{match?.bowlingTeam ?? 'Attack'}</span>
+              <div>
+                <h3>Bowling</h3>
+                <span className="panel-sub">
+                  {match?.bowlingTeam ?? 'Attack'} · Recent window
+                </span>
+              </div>
             </div>
             <div className="table-wrap">
               <table className="sc-table">
@@ -196,10 +232,15 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
                   {[...bowlers.entries()].map(([name, st]) => {
                     const econ =
                       st.legalBalls > 0 ? ((st.runs * 6) / st.legalBalls).toFixed(2) : '0.00';
+                    const isCurrentBowler = activeBowler === name;
                     return (
-                      <tr key={name}>
+                      <tr key={name} className={isCurrentBowler ? 'row-active' : ''}>
                         <td>
-                          <strong>{name}</strong>
+                          <div className="player-cell">
+                            <PlayerAvatar name={name} size="sm" />
+                            <strong>{name}</strong>
+                            {isCurrentBowler && <span className="active-tag tag-bowl">BOWL</span>}
+                          </div>
                         </td>
                         <td>
                           {Math.floor(st.legalBalls / 6)}.{st.legalBalls % 6}

@@ -71,7 +71,7 @@ export function AskTab({
   const submitQuestion = useCallback(
     async (q: string) => {
       const trimmed = q.trim();
-      if (!trimmed) return;
+      if (!trimmed || loading) return;
 
       const userTurn: AskTurn = {
         id: `u_${Date.now()}`,
@@ -166,7 +166,7 @@ export function AskTab({
         setLoading(false);
       }
     },
-    [balls, isOffline, lastAppliedSeq, match, matchId, onDraftChange]
+    [balls, isOffline, lastAppliedSeq, loading, match, matchId, onDraftChange]
   );
 
   const voice = useVoiceAsk((spokenText) => {
@@ -183,20 +183,20 @@ export function AskTab({
     <div className="tab-panel predict-stack">
       <section className="panel-card">
         <div className="panel-head">
-          <h3>Ask Krikbuzz AI</h3>
+          <div>
+            <h3>Ask Krikbuzz AI</h3>
+            <span className="panel-sub">Cites exact match snapshot · Refuses unrecorded facts</span>
+          </div>
           <span className="rule-badge">Evidence-Backed</span>
         </div>
-        <p className="muted-inline" style={{ fontSize: '0.82rem', marginTop: 0 }}>
-          Every factual answer cites its exact match snapshot. Career stats and winner guarantees are refused.
-        </p>
 
-        {/* Quick Question Chips */}
         <div className="quick-chips" style={{ marginBottom: '0.85rem' }}>
           {SAMPLE_QUESTIONS.map((q) => (
             <button
               key={q}
               type="button"
               className="chip-btn"
+              disabled={loading}
               onClick={() => void submitQuestion(q)}
             >
               {q}
@@ -204,7 +204,6 @@ export function AskTab({
           ))}
         </div>
 
-        {/* Conversation Thread */}
         <div className="ask-thread" aria-label="Ask AI conversation">
           {turns.length === 0 ? (
             <div className="empty-card">
@@ -263,6 +262,7 @@ export function AskTab({
                           <button
                             type="button"
                             className="btn-ghost-xs"
+                            aria-expanded={Boolean(expandedEvidence[turn.id])}
                             onClick={() =>
                               setExpandedEvidence((prev) => ({
                                 ...prev,
@@ -301,6 +301,7 @@ export function AskTab({
                               key={fq}
                               type="button"
                               className="chip-btn"
+                              disabled={loading}
                               onClick={() => void submitQuestion(fq)}
                             >
                               {fq}
@@ -346,6 +347,7 @@ export function AskTab({
             onChange={(e) => onDraftChange(e.target.value)}
             placeholder="Ask about score, top scorer, wickets, pitch..."
             maxLength={300}
+            disabled={loading}
             aria-label="Ask a question about the match"
           />
           {voice.supported && (

@@ -10,23 +10,67 @@ interface LiveFeedTabProps {
   onDismissReceipt: () => void;
 }
 
-function describeBallEvent(ball: FeedBall): string {
+interface BallOutcomeMeta {
+  tag: string;
+  tone: 'wicket' | 'boundary' | 'extra' | 'dot' | 'run';
+  headline: string;
+}
+
+function getBallOutcomeMeta(ball: FeedBall): BallOutcomeMeta {
   if (ball.dismissalType !== 'none') {
-    return `WICKET! ${ball.dismissedPlayer ?? ball.striker} (${ball.dismissalType.replace('_', ' ')}) off ${ball.bowler}`;
+    return {
+      tag: 'WICKET',
+      tone: 'wicket',
+      headline: `${ball.dismissedPlayer ?? ball.striker} (${ball.dismissalType.replace('_', ' ')}) off ${ball.bowler}`
+    };
   }
   if (ball.extrasType === 'wide') {
-    return `Wide ball by ${ball.bowler} (+${ball.extrasRuns})`;
+    return {
+      tag: 'WIDE',
+      tone: 'extra',
+      headline: `${ball.bowler} to ${ball.striker} (+${ball.extrasRuns})`
+    };
   }
   if (ball.extrasType === 'no_ball') {
-    return `No-ball by ${ball.bowler} (+${ball.batterRuns + ball.extrasRuns})`;
+    return {
+      tag: 'NO BALL',
+      tone: 'extra',
+      headline: `${ball.bowler} to ${ball.striker} (+${ball.batterRuns + ball.extrasRuns})`
+    };
   }
   if (ball.extrasType === 'bye' || ball.extrasType === 'leg_bye') {
-    return `${ball.extrasType.replace('_', ' ')} (${ball.extrasRuns} run${ball.extrasRuns > 1 ? 's' : ''})`;
+    return {
+      tag: ball.extrasType === 'leg_bye' ? 'LEG BYE' : 'BYE',
+      tone: 'extra',
+      headline: `${ball.extrasRuns} extra run${ball.extrasRuns > 1 ? 's' : ''} (${ball.bowler} to ${ball.striker})`
+    };
   }
-  if (ball.batterRuns === 4) return `FOUR! ${ball.striker} off ${ball.bowler}`;
-  if (ball.batterRuns === 6) return `SIX! ${ball.striker} off ${ball.bowler}`;
-  if (ball.batterRuns === 0) return `Dot ball — ${ball.bowler} to ${ball.striker}`;
-  return `${ball.batterRuns} run${ball.batterRuns > 1 ? 's' : ''} — ${ball.striker} off ${ball.bowler}`;
+  if (ball.batterRuns === 6) {
+    return {
+      tag: 'SIX',
+      tone: 'boundary',
+      headline: `${ball.striker} off ${ball.bowler}`
+    };
+  }
+  if (ball.batterRuns === 4) {
+    return {
+      tag: 'FOUR',
+      tone: 'boundary',
+      headline: `${ball.striker} off ${ball.bowler}`
+    };
+  }
+  if (ball.batterRuns === 0) {
+    return {
+      tag: 'DOT',
+      tone: 'dot',
+      headline: `${ball.bowler} to ${ball.striker}`
+    };
+  }
+  return {
+    tag: `${ball.batterRuns} RUN${ball.batterRuns > 1 ? 'S' : ''}`,
+    tone: 'run',
+    headline: `${ball.striker} off ${ball.bowler}`
+  };
 }
 
 export function LiveFeedTab({
@@ -37,6 +81,8 @@ export function LiveFeedTab({
   onDismissReceipt
 }: LiveFeedTabProps) {
   const [dismissedSummaryKey, setDismissedSummaryKey] = useState<string | null>(null);
+  const [showSeqDetails, setShowSeqDetails] = useState(false);
+
   const inningsBalls = useMemo(
     () => balls.filter((b) => b.innings === currentInnings),
     [balls, currentInnings]
@@ -62,7 +108,7 @@ export function LiveFeedTab({
   const liveOverNumber = overGroups[overGroups.length - 1]?.overNumber ?? null;
   const [pinnedOver, setPinnedOver] = useState<number | null>(null);
 
-  // Follow live over automatically unless user explicitly selects a past over
+  // Keep user on their chosen past over even as live deliveries arrive
   const activeOverNumber =
     pinnedOver !== null && overGroups.some((g) => g.overNumber === pinnedOver)
       ? pinnedOver
@@ -87,7 +133,7 @@ export function LiveFeedTab({
             {receipt.recoveredCount === 1 ? '' : 's'} (seq #{receipt.fromSeq}
             {receipt.toSeq > receipt.fromSeq ? `–#${receipt.toSeq}` : ''}).
           </div>
-          <button type="button" className="btn-ghost" onClick={onDismissReceipt}>
+          <button type="button" className="btn-ghost-sm" onClick={onDismissReceipt}>
             Dismiss
           </button>
         </div>
@@ -120,12 +166,12 @@ export function LiveFeedTab({
         <div className="empty-card">Waiting for the first simulated delivery...</div>
       ) : (
         <>
-          {/* Over Selector Navigation */}
           <div className="over-nav-card">
             <div className="over-nav-header">
-              <span className="over-nav-title">
-                Innings {currentInnings} · Select Over
-              </span>
+              <div className="over-nav-title-group">
+                <span className="over-nav-title">Innings {currentInnings} Commentary</span>
+                <span className="over-nav-sub">{overGroups.length} over(s) recorded</span>
+              </div>
               <div className="over-nav-controls">
                 <button
                   type="button"
@@ -178,7 +224,7 @@ export function LiveFeedTab({
                     className={`over-pill ${isSelected ? 'selected' : ''} ${isLive ? 'is-live' : ''}`}
                     onClick={() => setPinnedOver(isLive ? null : g.overNumber)}
                   >
-                    Ov {g.overNumber}
+                    <span>Ov {g.overNumber}</span>
                     {isLive && <span className="over-live-dot" aria-label="Current over" />}
                   </button>
                 );
@@ -186,52 +232,70 @@ export function LiveFeedTab({
             </div>
           </div>
 
-          {/* Selected Over Summary + Balls */}
           {selectedGroup && (
             <div className="selected-over-card">
               <div className="selected-over-head">
-                <div>
+                <div className="selected-over-title">
                   <strong>
-                    Over {selectedGroup.overNumber}{' '}
-                    {selectedGroup.overNumber === liveOverNumber && (
-                      <span className="tag-live-inline">LIVE</span>
-                    )}
+                    Over {selectedGroup.overNumber}
                   </strong>
-                  <span className="muted-inline" style={{ marginLeft: '0.5rem', fontSize: '0.82rem' }}>
+                  {selectedGroup.overNumber === liveOverNumber && (
+                    <span className="tag-live-inline">LIVE</span>
+                  )}
+                  <span className="muted-inline" style={{ fontSize: '0.82rem' }}>
                     Bowler: {selectedGroup.bowler}
                   </span>
                 </div>
                 <div className="selected-over-totals">
-                  <span>{selectedGroup.totalRuns} runs</span>
+                  <span className="over-runs-badge">{selectedGroup.totalRuns} runs</span>
                   {selectedGroup.wickets > 0 && (
                     <span className="wicket-pill">{selectedGroup.wickets} W</span>
                   )}
+                  <button
+                    type="button"
+                    className="btn-ghost-xs"
+                    aria-expanded={showSeqDetails}
+                    onClick={() => setShowSeqDetails((v) => !v)}
+                  >
+                    {showSeqDetails ? 'Hide details' : 'Details'}
+                  </button>
                 </div>
               </div>
 
               <ul className="feed-list">
                 {[...selectedGroup.balls].reverse().map((ball) => {
                   const chip = formatBallChip(ball);
+                  const outcome = getBallOutcomeMeta(ball);
                   return (
-                    <li key={ball.seq} className="feed-item">
-                      <div className="feed-item-top">
+                    <li key={ball.seq} className={`feed-item feed-item-${outcome.tone}`}>
+                      <div className="feed-ball-col">
                         <span className="over-tag">
-                          {ball.over - 1}.{ball.ballInOver} · seq #{ball.seq}
+                          {ball.over - 1}.{ball.ballInOver}
                         </span>
                         <span className={`ball-chip chip-${chip.tone}`}>{chip.label}</span>
                       </div>
-                      <div className="feed-event">{describeBallEvent(ball)}</div>
-                      <div className="feed-commentary">
-                        {ball.commentary ? (
-                          <>
-                            <span>{ball.commentary.text}</span>
-                            {ball.commentary.status === 'fallback' && (
-                              <span className="tag-fallback">Basic fallback</span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="muted-inline">AI commentary pending...</span>
-                        )}
+                      <div className="feed-body-col">
+                        <div className="feed-event-row">
+                          <span className={`outcome-tag outcome-${outcome.tone}`}>
+                            {outcome.tag}
+                          </span>
+                          <span className="feed-event">{outcome.headline}</span>
+                          {showSeqDetails && (
+                            <span className="seq-detail-badge">seq #{ball.seq}</span>
+                          )}
+                        </div>
+                        <div className="feed-commentary">
+                          {ball.commentary ? (
+                            <>
+                              <span>{ball.commentary.text}</span>
+                              {ball.commentary.status === 'fallback' && (
+                                <span className="tag-fallback">Basic fallback</span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="muted-inline">AI commentary pending...</span>
+                          )}
+                        </div>
                       </div>
                     </li>
                   );

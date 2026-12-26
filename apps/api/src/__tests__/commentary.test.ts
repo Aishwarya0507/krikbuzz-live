@@ -26,7 +26,7 @@ describe('Module 07 — AI Service & Grounded Ball Commentary', () => {
         capturedPrompt = params.prompt;
         return {
           data: {
-            commentary: 'Aarav Rao guides Kabir Das for four on the flat Aurora Stadium deck.',
+            commentary: 'Rohit Sharma guides Shaheen Afridi for four on the flat Wankhede Stadium deck.',
             citedFacts: ['batter_runs', 'venue', 'pitch_conditions']
           } as T,
           provider: 'mock-gemini',
@@ -46,7 +46,7 @@ describe('Module 07 — AI Service & Grounded Ball Commentary', () => {
     const worker = new AiCommentaryWorker(db, mockProvider);
     const processed = await worker.processNextBatch();
     expect(processed).toBe(1);
-    expect(capturedPrompt).toContain('Aurora Stadium');
+    expect(capturedPrompt).toContain('Wankhede Stadium');
     expect(capturedPrompt).toContain('Powerplay');
 
     const commRes = await db.query<{ text: string; status: string; provider: string }>(
@@ -54,7 +54,7 @@ describe('Module 07 — AI Service & Grounded Ball Commentary', () => {
     );
     expect(commRes.rows[0]?.status).toBe('ready');
     expect(commRes.rows[0]?.provider).toBe('mock-gemini');
-    expect(commRes.rows[0]?.text).toContain('Aarav Rao');
+    expect(commRes.rows[0]?.text).toContain('Rohit Sharma');
 
     // Matches last_seq must remain 1 (commentary never advances ball seq)
     const matchRes = await db.query<{ last_seq: number }>('SELECT last_seq FROM matches WHERE id = $1', ['demo']);
@@ -72,7 +72,7 @@ describe('Module 07 — AI Service & Grounded Ball Commentary', () => {
       async generateJson<T>(params: StructuredGenerateParams) {
         return {
           data: {
-            commentary: 'Aarav Rao slams a 148 km/h delivery to improve his career average!',
+            commentary: 'Rohit Sharma slams a 148 km/h delivery to improve his career average!',
             citedFacts: ['speed']
           } as T,
           provider: 'mock-gemini',
@@ -90,7 +90,7 @@ describe('Module 07 — AI Service & Grounded Ball Commentary', () => {
 
     expect(() =>
       validateCommentaryOutput(
-        { commentary: 'Aarav Rao hits a 148 km/h ball!', citedFacts: ['speed'] },
+        { commentary: 'Rohit Sharma hits a 148 km/h ball!', citedFacts: ['speed'] },
         {
           ballId: 'b1',
           matchId: 'demo',

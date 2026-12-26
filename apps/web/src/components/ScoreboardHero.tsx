@@ -3,18 +3,11 @@ import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { formatBallChip, type FeedBall, type MatchViewInfo } from '../lib/streamReducer.js';
 import { MapPinIcon } from './Icons.js';
 import { PlayerAvatar } from './PlayerAvatar.js';
+import { TeamBadge } from './TeamBadge.js';
 
 interface ScoreboardHeroProps {
   match: MatchViewInfo;
   balls: FeedBall[];
-}
-
-function getTeamAbbr(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase();
 }
 
 export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
@@ -87,9 +80,7 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
         <div className="mc-teams-col">
           <div className="mc-team-line mc-team-active">
             <div className="mc-team-identity">
-              <span className="team-crest crest-batting" aria-hidden="true">
-                {getTeamAbbr(match.battingTeam)}
-              </span>
+              <TeamBadge team={match.battingTeam} size="md" />
               <div>
                 <div className="mc-team-name">
                   {match.battingTeam} <span className="mc-bat-tag">Batting</span>
@@ -107,9 +98,7 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
 
           <div className="mc-team-line mc-team-bowling">
             <div className="mc-team-identity">
-              <span className="team-crest crest-bowling" aria-hidden="true">
-                {getTeamAbbr(match.bowlingTeam)}
-              </span>
+              <TeamBadge team={match.bowlingTeam} size="md" />
               <div className="mc-team-name-muted">{match.bowlingTeam}</div>
             </div>
             <div className="mc-bowling-status">

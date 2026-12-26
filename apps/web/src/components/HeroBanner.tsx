@@ -2,6 +2,7 @@ import { useState } from 'react';
 import NumberFlow from '@number-flow/react';
 import { motion } from 'framer-motion';
 import type { MatchViewInfo } from '../lib/streamReducer.js';
+import { TeamBadge } from './TeamBadge.js';
 
 interface HeroBannerProps {
   match: MatchViewInfo;
@@ -39,8 +40,16 @@ export function HeroBanner({ match, onJumpToCommentary, onJumpToAsk }: HeroBanne
           <span className="hero-demo-pill">Simulated Demo</span>
         </div>
 
-        <h1 className="hero-title">
-          {match.teamA} vs {match.teamB}
+        <h1 className="hero-title hero-matchup-flags">
+          <span className="hero-team-inline">
+            <TeamBadge team={match.teamA} size="md" />
+            {match.teamA}
+          </span>
+          <span className="hero-vs-inline">vs</span>
+          <span className="hero-team-inline">
+            <TeamBadge team={match.teamB} size="md" />
+            {match.teamB}
+          </span>
         </h1>
         <p className="hero-subtitle">
           {match.conditions.venue} · {match.conditions.pitch} · {match.conditions.weather}

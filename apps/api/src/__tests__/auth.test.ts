@@ -28,7 +28,7 @@ describe('Module 02 — Database, Accounts, Roles & Sessions', () => {
       'SELECT venue, pitch_conditions FROM rounds WHERE id = $1',
       [seeded.roundId]
     );
-    expect(roundRes.rows[0]?.venue).toContain('Aurora Stadium');
+    expect(roundRes.rows[0]?.venue).toContain('Wankhede Stadium');
 
     const playersRes = await db.query<{ count: string }>(
       'SELECT COUNT(*)::text AS count FROM players WHERE round_id = $1',

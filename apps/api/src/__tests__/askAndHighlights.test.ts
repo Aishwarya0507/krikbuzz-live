@@ -22,7 +22,7 @@ describe('Module 08 — Ask the Match & Innings Highlights', () => {
   it('answers known match facts with evidence and asOfSeq, including tie handling', async () => {
     const app = createApp({ db });
 
-    // Ball 1: Aarav Rao scores 4; Ball 2: single -> Vikram Sen on strike; Ball 3: Vikram Sen scores 4
+    // Ball 1: Rohit Sharma scores 4; Ball 2: single -> Yashasvi Jaiswal on strike; Ball 3: Yashasvi Jaiswal scores 4
     await applyDeliveryTransaction(db, 'demo', { batterRuns: 4, extrasType: 'none', extrasRuns: 0, dismissalType: 'none' }, 'simulator');
     await applyDeliveryTransaction(db, 'demo', { batterRuns: 1, extrasType: 'none', extrasRuns: 0, dismissalType: 'none' }, 'simulator');
     await applyDeliveryTransaction(db, 'demo', { batterRuns: 4, extrasType: 'none', extrasRuns: 0, dismissalType: 'none' }, 'simulator');
@@ -41,19 +41,19 @@ describe('Module 08 — Ask the Match & Innings Highlights', () => {
       question: 'Who is the top scorer?'
     });
     expect(topRes.status).toBe(200);
-    expect(topRes.body.answer).toContain('Aarav Rao');
+    expect(topRes.body.answer).toContain('Rohit Sharma');
 
     const wicketRes = await request(app).post('/api/matches/demo/ask').send({
       question: 'Who is the leading wicket taker?'
     });
     expect(wicketRes.status).toBe(200);
-    expect(wicketRes.body.answer).toContain('Harshvardhan Gill');
+    expect(wicketRes.body.answer).toContain('Iftikhar Ahmed');
 
     const condRes = await request(app).post('/api/matches/demo/ask').send({
       question: 'What is the venue and pitch condition?'
     });
     expect(condRes.status).toBe(200);
-    expect(condRes.body.answer).toContain('Aurora Stadium');
+    expect(condRes.body.answer).toContain('Wankhede Stadium');
   });
 
   it('refuses unsupported career history, winner certainty, and prompt-injection attempts', async () => {

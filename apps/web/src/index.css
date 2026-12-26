@@ -2242,3 +2242,43 @@ select:focus-visible {
 .brand-title-accent {
   color: var(--accent-teal);
 }
+
+/* --- Team Flag Badges --- */
+.team-flag-badge {
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+  display: block;
+}
+
+.team-flag-md {
+  width: 36px;
+  height: 24px;
+}
+
+.team-flag-sm {
+  width: 27px;
+  height: 18px;
+}
+
+.hero-matchup-flags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.hero-team-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.hero-vs-inline {
+  font-size: 0.62em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9ca3af;
+}

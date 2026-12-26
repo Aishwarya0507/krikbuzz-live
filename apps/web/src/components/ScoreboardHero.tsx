@@ -7,17 +7,24 @@ import { PlayerAvatar } from './PlayerAvatar.js';
 interface ScoreboardHeroProps {
   match: MatchViewInfo;
   balls: FeedBall[];
+  manualOffline?: boolean;
+  onToggleOffline?: () => void;
 }
 
 function getTeamAbbr(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
+  const words = name.trim().split(/\s+/);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
   }
   return name.slice(0, 2).toUpperCase();
 }
 
-export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
+export function ScoreboardHero({
+  match,
+  balls,
+  manualOffline = false,
+  onToggleOffline
+}: ScoreboardHeroProps) {
   const [chipsRef] = useAutoAnimate<HTMLDivElement>({ duration: 220 });
   const latestBall = balls[balls.length - 1];
   const inningsBalls = balls.filter((b) => b.innings === match.currentInnings);
@@ -26,7 +33,9 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
     ? latestBall.over
     : Math.floor(match.score.legalBalls / 6) + 1;
   const currentOverBalls = inningsBalls.filter((b) => b.over === currentOverNum);
-  const recentBalls = currentOverBalls.length > 0 ? currentOverBalls : inningsBalls.slice(-6);
+  const currentOverRuns = currentOverBalls.reduce((s, b) => s + b.batterRuns + b.extrasRuns, 0);
+  const legalInOver = currentOverBalls.filter((b) => b.isLegal).length;
+  const emptySlots = Math.max(0, 6 - legalInOver);
 
   const batterStats = new Map<string, { runs: number; balls: number }>();
   const bowlerStats = new Map<string, { legalBalls: number; runs: number; wickets: number }>();
@@ -61,154 +70,156 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
     runsNeeded !== null && ballsRemaining > 0
       ? ((runsNeeded * 6) / ballsRemaining).toFixed(2)
       : null;
-
-  const phaseLabel =
-    currentOverNum <= 6 ? 'Powerplay' : currentOverNum <= 15 ? 'Middle Overs' : 'Death Overs';
+  const crrNum = Number.parseFloat(match.score.runRate) || 0;
+  const projectedScore = Math.round(crrNum * 20);
 
   return (
-    <section className="match-card" aria-label="Live Match Overview">
-      {/* Top Meta Bar */}
-      <div className="mc-header">
-        <div className="mc-meta-left">
-          <span className="mc-live-pill">
-            <span className="mc-live-dot" aria-hidden="true" />
-            LIVE · INNINGS {match.currentInnings}
+    <section className="hero-scoreboard" aria-label="Live Match Overview">
+      <img
+        src="/images/stadium-hero.jpg"
+        alt=""
+        className="hero-scoreboard-bg"
+        aria-hidden="true"
+      />
+      <div className="hero-scoreboard-overlay" aria-hidden="true" />
+
+      {/* Top Meta Row */}
+      <div className="hs-top-row">
+        <div className="hs-meta-left">
+          <span className="hs-live-pill">
+            <span className="hs-live-dot" aria-hidden="true" />
+            LIVE
           </span>
-          <span className="mc-venue">
-            <MapPinIcon className="icon-sm" />
-            {match.conditions.venue} · {match.conditions.timeContext}
+          <span className="hs-meta-text">
+            T20 · Demo · {match.currentInnings === 1 ? '1st innings' : '2nd innings'}
           </span>
         </div>
-        <span className="badge-demo">Simulated demo</span>
+        <div className="hs-meta-right">
+          <span className="hs-venue">
+            <MapPinIcon className="icon-sm" />
+            {match.conditions.venue}
+          </span>
+          {onToggleOffline && (
+            <button type="button" className="hs-pause-btn" onClick={onToggleOffline}>
+              {manualOffline ? 'Resume' : 'Test Disconnect'}
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Matchup & Primary Score */}
-      <div className="mc-main">
-        <div className="mc-teams-col">
-          <div className="mc-team-line mc-team-active">
-            <div className="mc-team-identity">
-              <span className="team-crest crest-batting" aria-hidden="true">
-                {getTeamAbbr(match.battingTeam)}
-              </span>
-              <div>
-                <div className="mc-team-name">
-                  {match.battingTeam} <span className="mc-bat-tag">Batting</span>
-                </div>
-                <div className="mc-phase-sub">{phaseLabel}</div>
-              </div>
-            </div>
-            <div className="mc-score-readout">
-              <span className="mc-runs">
+      {/* Centerpiece VS Matchup */}
+      <div className="hs-matchup">
+        <div className="hs-team hs-team-left">
+          <div className="hs-crest hs-crest-bat" aria-hidden="true">
+            {getTeamAbbr(match.battingTeam)}
+          </div>
+          <div className="hs-team-info">
+            <div className="hs-team-name">{match.battingTeam}</div>
+            <div className="hs-score-line">
+              <span className="hs-score-big">
                 <NumberFlow value={match.score.runs} />/<NumberFlow value={match.score.wickets} />
               </span>
-              <span className="mc-overs">({match.score.oversDisplay} ov)</span>
-            </div>
-          </div>
-
-          <div className="mc-team-line mc-team-bowling">
-            <div className="mc-team-identity">
-              <span className="team-crest crest-bowling" aria-hidden="true">
-                {getTeamAbbr(match.bowlingTeam)}
-              </span>
-              <div className="mc-team-name-muted">{match.bowlingTeam}</div>
-            </div>
-            <div className="mc-bowling-status">
-              {match.score.target !== null && match.score.target !== undefined
-                ? `Target ${match.score.target}`
-                : 'Bowling'}
+              <span className="hs-overs">({match.score.oversDisplay})</span>
             </div>
           </div>
         </div>
 
-        {/* Key Match Stats */}
-        <div className="mc-stats-grid">
-          <div className="mc-stat-box">
-            <span className="mc-stat-label">CRR</span>
-            <span className="mc-stat-val">{match.score.runRate}</span>
+        <div className="hs-vs" aria-hidden="true">
+          vs
+        </div>
+
+        <div className="hs-team hs-team-right">
+          <div className="hs-team-info hs-team-info-right">
+            <div className="hs-team-name hs-team-muted">{match.bowlingTeam}</div>
+            <div className="hs-target-text">
+              {match.score.target !== null && match.score.target !== undefined
+                ? `Target ${match.score.target}`
+                : 'Yet to bat'}
+            </div>
           </div>
-          {runsNeeded !== null && (
-            <div className="mc-stat-box mc-stat-chase">
-              <span className="mc-stat-label">Need</span>
-              <span className="mc-stat-val">
-                {runsNeeded} off {ballsRemaining}b
-              </span>
-            </div>
-          )}
-          {reqRate !== null && (
-            <div className="mc-stat-box">
-              <span className="mc-stat-label">RRR</span>
-              <span className="mc-stat-val">{reqRate}</span>
-            </div>
-          )}
-          <div className="mc-stat-box">
-            <span className="mc-stat-label">Status</span>
-            <span className="mc-stat-val" style={{ textTransform: 'capitalize' }}>
-              {match.status.replace('_', ' ')}
-            </span>
+          <div className="hs-crest hs-crest-bowl" aria-hidden="true">
+            {getTeamAbbr(match.bowlingTeam)}
           </div>
         </div>
       </div>
 
-      {/* Active Batters & Bowler */}
+      {/* Center Rate Line */}
+      <div className="hs-rate-line">
+        <span>
+          CRR <strong>{match.score.runRate}</strong>
+        </span>
+        <span className="hs-rate-sep">·</span>
+        {runsNeeded !== null ? (
+          <span>
+            Need <strong>{runsNeeded}</strong> off {ballsRemaining}b (RRR {reqRate ?? '—'})
+          </span>
+        ) : (
+          <span>
+            Projected <strong>{projectedScore}</strong>
+          </span>
+        )}
+      </div>
+
+      {/* Active Players Strip */}
       {latestBall && (
-        <div className="mc-crease-grid">
-          <div className="mc-player-pill">
-            <PlayerAvatar name={latestBall.striker} size="md" />
-            <span className="mc-role-tag role-bat">BAT*</span>
-            <span className="mc-player-name">{latestBall.striker}</span>
-            <span className="mc-player-fig">
+        <div className="hs-crease-row">
+          <div className="hs-player-chip">
+            <PlayerAvatar name={latestBall.striker} size="sm" />
+            <span className="hs-role">BAT*</span>
+            <span className="hs-pname">{latestBall.striker}</span>
+            <strong className="hs-pfig">
               {strikerStat ? `${strikerStat.runs} (${strikerStat.balls})` : '0 (0)'}
-            </span>
+            </strong>
           </div>
-          <div className="mc-player-pill">
-            <PlayerAvatar name={latestBall.nonStriker} size="md" />
-            <span className="mc-role-tag role-bat">BAT</span>
-            <span className="mc-player-name">{latestBall.nonStriker}</span>
-            <span className="mc-player-fig">
+          <div className="hs-player-chip">
+            <PlayerAvatar name={latestBall.nonStriker} size="sm" />
+            <span className="hs-role">BAT</span>
+            <span className="hs-pname">{latestBall.nonStriker}</span>
+            <strong className="hs-pfig">
               {nonStrikerStat ? `${nonStrikerStat.runs} (${nonStrikerStat.balls})` : '0 (0)'}
-            </span>
+            </strong>
           </div>
-          <div className="mc-player-pill">
-            <PlayerAvatar name={latestBall.bowler} size="md" />
-            <span className="mc-role-tag role-bowl">BOWL</span>
-            <span className="mc-player-name">{latestBall.bowler}</span>
-            <span className="mc-player-fig">
+          <div className="hs-player-chip">
+            <PlayerAvatar name={latestBall.bowler} size="sm" />
+            <span className="hs-role hs-role-bowl">BOWL</span>
+            <span className="hs-pname">{latestBall.bowler}</span>
+            <strong className="hs-pfig">
               {bowlerStat
                 ? `${bowlerStat.wickets}-${bowlerStat.runs} (${Math.floor(bowlerStat.legalBalls / 6)}.${bowlerStat.legalBalls % 6})`
                 : '0-0 (0.0)'}
-            </span>
+            </strong>
           </div>
         </div>
       )}
 
-      {/* Over Timeline + Stored Conditions */}
-      <div className="mc-footer-row">
-        <div className="mc-over-strip" aria-label={`Over ${currentOverNum} deliveries`}>
-          <span className="mc-over-label">Over {currentOverNum}:</span>
-          <div className="mc-chips" ref={chipsRef}>
-            {recentBalls.length === 0 ? (
-              <span className="muted-inline">Waiting for first ball</span>
-            ) : (
-              recentBalls.map((b) => {
-                const chip = formatBallChip(b);
-                return (
-                  <span
-                    key={b.seq}
-                    className={`ball-chip chip-${chip.tone}`}
-                    title={`Ov ${b.over - 1}.${b.ballInOver} (#${b.seq})`}
-                  >
-                    {chip.label}
-                  </span>
-                );
-              })
-            )}
+      {/* Dark Bottom Bar: This over + 6 ball slots */}
+      <div className="hs-bottom-bar">
+        <div className="hs-over-left">
+          <span className="hs-over-label">This over</span>
+          <div className="hs-ball-slots" ref={chipsRef}>
+            {currentOverBalls.map((b) => {
+              const chip = formatBallChip(b);
+              return (
+                <span
+                  key={b.seq}
+                  className={`hs-ball hs-ball-${chip.tone}`}
+                  title={`Ov ${b.over - 1}.${b.ballInOver} (#${b.seq})`}
+                >
+                  {chip.label}
+                </span>
+              );
+            })}
+            {Array.from({ length: emptySlots }).map((_, idx) => (
+              <span key={`empty_${idx}`} className="hs-ball-empty" aria-hidden="true" />
+            ))}
           </div>
+          <span className="hs-over-runs">{currentOverRuns} runs</span>
         </div>
 
-        <div className="mc-conditions-bar">
-          <span>{match.conditions.pitch}</span>
-          <span aria-hidden="true">·</span>
-          <span>{match.conditions.weather}</span>
+        <div className="hs-over-right">
+          <span>
+            Seq <strong>#{match.lastSeq}</strong>
+          </span>
         </div>
       </div>
     </section>

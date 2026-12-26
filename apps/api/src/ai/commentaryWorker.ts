@@ -129,15 +129,16 @@ export class AiCommentaryWorker {
       hasActiveViewers?: () => boolean;
     }
   ) {
-    this.maxRetries = options?.maxRetries ?? Number(process.env.AI_MAX_RETRIES ?? 1);
+    this.maxRetries = options?.maxRetries ?? Number(process.env.AI_MAX_RETRIES ?? 3);
     this.model =
       options?.model ??
       process.env.AI_COMMENTARY_MODEL ??
+      process.env.GEMINI_MODEL ??
       'gemini-3.5-flash';
     this.hasActiveViewers = options?.hasActiveViewers;
   }
 
-  async processNextBatch(limit = 4): Promise<number> {
+  async processNextBatch(limit = 5): Promise<number> {
     const jobs = await this.db.withTransaction(async (tx) => {
       const res = await tx.query<{
         id: string;
@@ -149,7 +150,7 @@ export class AiCommentaryWorker {
          WHERE status = 'pending'
            AND job_type = 'ai_commentary'
            AND next_attempt_at <= NOW()
-         ORDER BY created_at DESC
+         ORDER BY created_at ASC
          LIMIT $1
          FOR UPDATE SKIP LOCKED`,
         [limit]
@@ -166,9 +167,9 @@ export class AiCommentaryWorker {
       return res.rows;
     });
 
-    await Promise.allSettled(
-      jobs.map((job) => this.handleJob(job.id, job.payload_json, job.attempts + 1))
-    );
+    for (const job of jobs) {
+      await this.handleJob(job.id, job.payload_json, job.attempts + 1);
+    }
 
     return jobs.length;
   }
@@ -191,7 +192,13 @@ export class AiCommentaryWorker {
     }
 
     const candidateModels = [
-      ...new Set([this.model, 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'])
+      ...new Set([
+        this.model,
+        'gemini-3.5-flash',
+        'gemini-3.1-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite'
+      ])
     ];
 
     try {
@@ -207,8 +214,7 @@ export class AiCommentaryWorker {
             model,
             systemInstruction,
             prompt,
-            jsonSchema: COMMENTARY_JSON_SCHEMA,
-            timeoutMs: 3500
+            jsonSchema: COMMENTARY_JSON_SCHEMA
           });
 
           const validated = validateCommentaryOutput(result.data, packet);

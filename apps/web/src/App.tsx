@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AskTab } from './components/AskTab.js';
 import { AuthModal } from './components/AuthModal.js';
 import { ChatTab } from './components/ChatTab.js';
@@ -107,7 +108,8 @@ export function App() {
       : 1;
 
   return (
-    <div className="app-root">
+    <MotionConfig reducedMotion="user">
+      <div className="app-root">
       <a href="#main-content" className="skip-link">
         Skip to match content
       </a>
@@ -181,41 +183,52 @@ export function App() {
         </div>
 
         {/* Accessible secondary diagnostics & alerts bar */}
-        {showDiagnostics && (
-          <div className="diag-bar" role="region" aria-label="Stream diagnostics and alerts">
-            <div className="diag-bar-inner">
-              <div className="diag-meta">
-                <span>
-                  Cursor: <strong>seq #{stream.lastAppliedSeq}</strong>
-                </span>
-                <span>
-                  Transport: <strong>WebSocket (/ws)</strong>
-                </span>
-              </div>
-              <div className="diag-controls">
-                <button
-                  type="button"
-                  className="btn-outline-sm"
-                  onClick={stream.toggleSimulatedOffline}
-                >
-                  {stream.manualOffline ? 'Reconnect Stream' : 'Test Disconnect'}
-                </button>
-
-                {auth.user && push.available && (
+        <AnimatePresence>
+          {showDiagnostics && (
+            <motion.div
+              className="diag-bar"
+              role="region"
+              aria-label="Stream diagnostics and alerts"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              style={{ overflow: 'hidden' }}
+            >
+              <div className="diag-bar-inner">
+                <div className="diag-meta">
+                  <span>
+                    Cursor: <strong>seq #{stream.lastAppliedSeq}</strong>
+                  </span>
+                  <span>
+                    Transport: <strong>WebSocket (/ws)</strong>
+                  </span>
+                </div>
+                <div className="diag-controls">
                   <button
                     type="button"
                     className="btn-outline-sm"
-                    disabled={push.busy}
-                    onClick={() => void push.togglePush()}
+                    onClick={stream.toggleSimulatedOffline}
                   >
-                    <BellIcon className="icon-sm" />
-                    {push.subscribed ? 'Wicket Alerts: On' : 'Enable Wicket Alerts'}
+                    {stream.manualOffline ? 'Reconnect Stream' : 'Test Disconnect'}
                   </button>
-                )}
+
+                  {auth.user && push.available && (
+                    <button
+                      type="button"
+                      className="btn-outline-sm"
+                      disabled={push.busy}
+                      onClick={() => void push.togglePush()}
+                    >
+                      <BellIcon className="icon-sm" />
+                      {push.subscribed ? 'Wicket Alerts: On' : 'Enable Wicket Alerts'}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -254,8 +267,15 @@ export function App() {
         {stream.status === 'loading' && !stream.match ? (
           <div className="loading-card">Loading simulated match demo...</div>
         ) : stream.match ? (
-          <>
-            {route === 'home' ? (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={route}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              {route === 'home' ? (
               <>
                 <HeroBanner
                   match={stream.match}
@@ -492,7 +512,8 @@ export function App() {
                 )}
               </div>
             )}
-          </>
+            </motion.div>
+          </AnimatePresence>
         ) : (
           <div className="empty-card">
             <p>Unable to load match data.</p>
@@ -518,5 +539,6 @@ export function App() {
         />
       )}
     </div>
+    </MotionConfig>
   );
 }

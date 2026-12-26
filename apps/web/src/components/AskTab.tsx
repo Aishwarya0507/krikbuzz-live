@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { AskResponse } from '@krikbuzz/shared';
 import { useVoiceAsk } from '../hooks/useVoiceAsk.js';
 import { answerOfflineFromSnapshot } from '../lib/offlineAsk.js';
@@ -54,6 +55,7 @@ export function AskTab({
   const [loading, setLoading] = useState(false);
   const [turns, setTurns] = useState<AskTurn[]>([]);
   const [expandedEvidence, setExpandedEvidence] = useState<Record<string, boolean>>({});
+  const [threadRef] = useAutoAnimate<HTMLDivElement>({ duration: 220 });
 
   useEffect(() => {
     fetch(`/api/matches/${encodeURIComponent(matchId)}/highlights`)
@@ -204,7 +206,7 @@ export function AskTab({
           ))}
         </div>
 
-        <div className="ask-thread" aria-label="Ask AI conversation">
+        <div className="ask-thread" ref={threadRef} aria-label="Ask AI conversation">
           {turns.length === 0 ? (
             <div className="empty-card">
               Ask a question below or tap a quick prompt above to inspect live match facts.

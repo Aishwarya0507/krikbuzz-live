@@ -11,7 +11,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@formkit/auto-animate": "^0.11.0",
     "@krikbuzz/shared": "*",
+    "@number-flow/react": "^0.6.2",
+    "framer-motion": "^15.0.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

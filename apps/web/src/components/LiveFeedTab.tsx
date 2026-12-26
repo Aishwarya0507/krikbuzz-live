@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { formatBallChip, type FeedBall, type ReconnectReceipt } from '../lib/streamReducer.js';
 import type { InningsSummaryItem } from './AskTab.js';
 
@@ -82,6 +83,7 @@ export function LiveFeedTab({
 }: LiveFeedTabProps) {
   const [dismissedSummaryKey, setDismissedSummaryKey] = useState<string | null>(null);
   const [showSeqDetails, setShowSeqDetails] = useState(false);
+  const [feedListRef] = useAutoAnimate<HTMLUListElement>({ duration: 220 });
 
   const inningsBalls = useMemo(
     () => balls.filter((b) => b.innings === currentInnings),
@@ -262,7 +264,7 @@ export function LiveFeedTab({
                 </div>
               </div>
 
-              <ul className="feed-list">
+              <ul className="feed-list" ref={feedListRef}>
                 {[...selectedGroup.balls].reverse().map((ball) => {
                   const chip = formatBallChip(ball);
                   const outcome = getBallOutcomeMeta(ball);

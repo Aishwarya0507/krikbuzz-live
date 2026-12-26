@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ChatMessage, PublicUser } from '@krikbuzz/shared';
 
 interface ChatTabProps {
@@ -30,6 +31,7 @@ export function ChatTab({
 }: ChatTabProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chatListRef] = useAutoAnimate<HTMLDivElement>({ duration: 220 });
 
   useEffect(() => {
     fetch(`/api/matches/${encodeURIComponent(matchId)}/chat`)
@@ -82,7 +84,7 @@ export function ChatTab({
           <span className="rule-badge">{messages.length} msgs</span>
         </div>
 
-        <div className="chat-list" aria-label="Chat messages">
+        <div className="chat-list" ref={chatListRef} aria-label="Chat messages">
           {messages.length === 0 ? (
             <div className="empty-card">No messages yet. Start the conversation!</div>
           ) : (

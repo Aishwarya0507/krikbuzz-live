@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import NumberFlow from '@number-flow/react';
+import { motion } from 'framer-motion';
 import type { MatchViewInfo } from '../lib/streamReducer.js';
 
 interface HeroBannerProps {
@@ -23,7 +25,12 @@ export function HeroBanner({ match, onJumpToCommentary, onJumpToAsk }: HeroBanne
 
       <div className="hero-scrim" aria-hidden="true" />
 
-      <div className="hero-content">
+      <motion.div
+        className="hero-content"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+      >
         <div className="hero-eyebrow-row">
           <span className="hero-live-badge">
             <span className="hero-live-dot" />
@@ -40,19 +47,29 @@ export function HeroBanner({ match, onJumpToCommentary, onJumpToAsk }: HeroBanne
         </p>
 
         <div className="hero-actions">
-          <button type="button" className="hero-cta-primary" onClick={onJumpToCommentary}>
+          <motion.button
+            type="button"
+            className="hero-cta-primary"
+            whileTap={{ scale: 0.97 }}
+            onClick={onJumpToCommentary}
+          >
             Live Commentary
-          </button>
-          <button type="button" className="hero-cta-secondary" onClick={onJumpToAsk}>
+          </motion.button>
+          <motion.button
+            type="button"
+            className="hero-cta-secondary"
+            whileTap={{ scale: 0.97 }}
+            onClick={onJumpToAsk}
+          >
             Ask Match AI ↓
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
 
       <div className="hero-stats-strip">
         <div className="hero-stat-item">
           <strong className="hero-stat-num">
-            {match.score.runs}/{match.score.wickets}
+            <NumberFlow value={match.score.runs} />/<NumberFlow value={match.score.wickets} />
           </strong>
           <span className="hero-stat-label">
             {match.battingTeam} ({match.score.oversDisplay} ov)
@@ -69,7 +86,9 @@ export function HeroBanner({ match, onJumpToCommentary, onJumpToAsk }: HeroBanne
           </span>
         </div>
         <div className="hero-stat-item">
-          <strong className="hero-stat-num">#{match.lastSeq}</strong>
+          <strong className="hero-stat-num">
+            #<NumberFlow value={match.lastSeq} />
+          </strong>
           <span className="hero-stat-label">Verified Delivery Seq</span>
         </div>
       </div>

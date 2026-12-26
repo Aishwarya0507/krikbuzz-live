@@ -1,3 +1,5 @@
+import NumberFlow from '@number-flow/react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { formatBallChip, type FeedBall, type MatchViewInfo } from '../lib/streamReducer.js';
 import { MapPinIcon } from './Icons.js';
 import { PlayerAvatar } from './PlayerAvatar.js';
@@ -16,6 +18,7 @@ function getTeamAbbr(name: string): string {
 }
 
 export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
+  const [chipsRef] = useAutoAnimate<HTMLDivElement>({ duration: 220 });
   const latestBall = balls[balls.length - 1];
   const inningsBalls = balls.filter((b) => b.innings === match.currentInnings);
 
@@ -96,7 +99,7 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
             </div>
             <div className="mc-score-readout">
               <span className="mc-runs">
-                {match.score.runs}/{match.score.wickets}
+                <NumberFlow value={match.score.runs} />/<NumberFlow value={match.score.wickets} />
               </span>
               <span className="mc-overs">({match.score.oversDisplay} ov)</span>
             </div>
@@ -182,7 +185,7 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
       <div className="mc-footer-row">
         <div className="mc-over-strip" aria-label={`Over ${currentOverNum} deliveries`}>
           <span className="mc-over-label">Over {currentOverNum}:</span>
-          <div className="mc-chips">
+          <div className="mc-chips" ref={chipsRef}>
             {recentBalls.length === 0 ? (
               <span className="muted-inline">Waiting for first ball</span>
             ) : (

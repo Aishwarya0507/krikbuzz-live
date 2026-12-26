@@ -1,3 +1,5 @@
+import NumberFlow from '@number-flow/react';
+import { motion } from 'framer-motion';
 import type { FeedBall, MatchViewInfo } from '../lib/streamReducer.js';
 import { PlayerAvatar } from './PlayerAvatar.js';
 
@@ -75,7 +77,7 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
           <div className="sc-stat-card sc-stat-primary">
             <span className="sc-stat-label">Innings {currentInnings} Score</span>
             <strong className="sc-stat-value">
-              {match.score.runs}/{match.score.wickets}
+              <NumberFlow value={match.score.runs} />/<NumberFlow value={match.score.wickets} />
             </strong>
             <span className="sc-stat-sub">{match.score.oversDisplay} overs</span>
           </div>
@@ -134,16 +136,18 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
                     >
                       <span className="mh-val">{stat.runs}</span>
                       <div className="mh-bar-track">
-                        <div
+                        <motion.div
                           className={`mh-bar ${stat.wickets > 0 ? 'mh-bar-wicket' : ''}`}
-                          style={{ height: `${heightPct}%` }}
+                          initial={{ height: 0 }}
+                          animate={{ height: `${heightPct}%` }}
+                          transition={{ duration: 0.38, ease: 'easeOut' }}
                         >
                           {stat.wickets > 0 && (
                             <span className="mh-wkt-dot" aria-label={`${stat.wickets} wicket`}>
                               W
                             </span>
                           )}
-                        </div>
+                        </motion.div>
                       </div>
                       <span className="mh-over">Ov {overNum}</span>
                     </div>

@@ -115,6 +115,7 @@ const COMMENTARY_JSON_SCHEMA = {
 export class AiCommentaryWorker {
   private timer: NodeJS.Timeout | null = null;
   private running = false;
+  private cooldownUntil = 0;
   private readonly maxRetries: number;
   private readonly model: string;
   private readonly hasActiveViewers?: () => boolean;
@@ -129,7 +130,7 @@ export class AiCommentaryWorker {
       hasActiveViewers?: () => boolean;
     }
   ) {
-    this.maxRetries = options?.maxRetries ?? Number(process.env.AI_MAX_RETRIES ?? 3);
+    this.maxRetries = options?.maxRetries ?? Number(process.env.AI_MAX_RETRIES ?? 1);
     this.model =
       options?.model ??
       process.env.AI_COMMENTARY_MODEL ??
@@ -167,9 +168,9 @@ export class AiCommentaryWorker {
       return res.rows;
     });
 
-    for (const job of jobs) {
-      await this.handleJob(job.id, job.payload_json, job.attempts + 1);
-    }
+    await Promise.allSettled(
+      jobs.map((job) => this.handleJob(job.id, job.payload_json, job.attempts + 1))
+    );
 
     return jobs.length;
   }
@@ -179,7 +180,11 @@ export class AiCommentaryWorker {
     packet: CommentaryJobPayload,
     attempt: number
   ): Promise<void> {
-    if (!this.provider || (this.hasActiveViewers && !this.hasActiveViewers())) {
+    if (
+      !this.provider ||
+      Date.now() < this.cooldownUntil ||
+      (this.hasActiveViewers && !this.hasActiveViewers())
+    ) {
       await this.saveCommentaryAndBroadcast(
         jobId,
         packet,
@@ -191,15 +196,7 @@ export class AiCommentaryWorker {
       return;
     }
 
-    const candidateModels = [
-      ...new Set([
-        this.model,
-        'gemini-3.5-flash',
-        'gemini-3.1-flash-lite',
-        'gemini-2.5-flash',
-        'gemini-2.5-flash-lite'
-      ])
-    ];
+    const candidateModels = [...new Set([this.model, 'gemini-2.5-flash'])];
 
     try {
       const systemInstruction =
@@ -214,7 +211,8 @@ export class AiCommentaryWorker {
             model,
             systemInstruction,
             prompt,
-            jsonSchema: COMMENTARY_JSON_SCHEMA
+            jsonSchema: COMMENTARY_JSON_SCHEMA,
+            timeoutMs: 2500
           });
 
           const validated = validateCommentaryOutput(result.data, packet);
@@ -229,6 +227,11 @@ export class AiCommentaryWorker {
           return;
         } catch (err) {
           lastErr = err;
+          const msg = err instanceof Error ? err.message : String(err);
+          if (/429|quota|RESOURCE_EXHAUSTED/i.test(msg)) {
+            this.cooldownUntil = Date.now() + 30_000;
+            break;
+          }
         }
       }
       throw lastErr;

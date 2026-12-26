@@ -2238,3 +2238,7 @@ select:focus-visible {
 .mc-player-pill {
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
+
+.brand-title-accent {
+  color: var(--accent-teal);
+}

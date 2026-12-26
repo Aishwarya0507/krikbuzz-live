@@ -123,8 +123,10 @@ export function App() {
           >
             <BrandCrestIcon className="brand-crest" />
             <div className="brand-text">
-              <span className="brand-title">Krikbuzz</span>
-              <span className="brand-sub">Live Match Centre</span>
+              <span className="brand-title">
+                Krikbuzz <span className="brand-title-accent">Live</span>
+              </span>
+              <span className="brand-sub">Match Centre</span>
             </div>
           </a>
 

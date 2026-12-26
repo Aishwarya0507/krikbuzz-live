@@ -72,7 +72,6 @@ export function ScoreboardHero({ match, balls }: ScoreboardHeroProps) {
             {match.conditions.venue} · {match.conditions.timeContext}
           </span>
         </div>
-        <span className="badge-demo">Simulated demo</span>
       </div>
 
       {/* Matchup & Primary Score */}

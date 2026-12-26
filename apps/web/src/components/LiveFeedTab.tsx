@@ -283,19 +283,17 @@ export function LiveFeedTab({
                           </span>
                           <span className="feed-event">{outcome.headline}</span>
                           {showSeqDetails && (
-                            <span className="seq-detail-badge">seq #{ball.seq}</span>
+                            <span className="seq-detail-badge">
+                              seq #{ball.seq}
+                              {ball.commentary?.status === 'fallback' ? ' · fallback' : ''}
+                            </span>
                           )}
                         </div>
                         <div className="feed-commentary">
                           {ball.commentary ? (
-                            <>
-                              <span>{ball.commentary.text}</span>
-                              {ball.commentary.status === 'fallback' && (
-                                <span className="tag-fallback">Basic fallback</span>
-                              )}
-                            </>
+                            <span>{ball.commentary.text}</span>
                           ) : (
-                            <span className="muted-inline">AI commentary pending...</span>
+                            <span className="muted-inline">Commentary pending...</span>
                           )}
                         </div>
                       </div>

@@ -295,7 +295,6 @@ export function App() {
                         Open any dedicated section below while your live feed stays connected.
                       </p>
                     </div>
-                    <span className="badge-demo">Simulated demo</span>
                   </div>
 
                   <div className="hub-grid">
@@ -451,7 +450,6 @@ export function App() {
                       {stream.match.score.runs}/{stream.match.score.wickets} (
                       {stream.match.score.oversDisplay} ov)
                     </span>
-                    <span className="badge-demo">Simulated demo</span>
                   </div>
                 </div>
 

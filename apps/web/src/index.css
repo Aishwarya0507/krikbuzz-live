@@ -1314,14 +1314,21 @@ input:focus-visible {
 .btn-primary,
 .btn-primary-sm {
   min-height: 38px;
-  background: #059669;
-  color: #ffffff;
-  padding: 0.42rem 0.9rem;
+  background: #f1f5f9;
+  color: #090b0e;
+  font-weight: 700;
+  padding: 0.42rem 0.95rem;
 }
 
 .btn-primary:hover,
 .btn-primary-sm:hover {
-  background: #047857;
+  background: #ffffff;
+}
+
+.btn-primary:disabled,
+.btn-primary-sm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-outline,
@@ -1886,15 +1893,15 @@ select:focus-visible {
   padding: 0.55rem 1.25rem;
   border-radius: var(--radius-sm);
   border: none;
-  background: #059669;
-  color: #ffffff;
+  background: #f1f5f9;
+  color: #090b0e;
   font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
 }
 
 .hero-cta-primary:hover {
-  background: #047857;
+  background: #ffffff;
 }
 
 .hero-cta-secondary {

@@ -162,6 +162,7 @@ export function App() {
                   balls={stream.balls}
                   currentInnings={stream.match.currentInnings}
                   receipt={stream.reconnectReceipt}
+                  latestSummary={stream.summaries[0] ?? null}
                   onDismissReceipt={stream.dismissReceipt}
                 />
               )}
@@ -239,6 +240,7 @@ export function App() {
                     balls={stream.balls}
                     currentInnings={stream.match.currentInnings}
                     receipt={stream.reconnectReceipt}
+                    latestSummary={stream.summaries[0] ?? null}
                     onDismissReceipt={stream.dismissReceipt}
                   />
                 ) : (

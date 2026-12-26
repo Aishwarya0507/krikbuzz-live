@@ -290,6 +290,24 @@ export function AskTab({
                           ))}
                         </div>
                       )}
+
+                    {!turn.isError && turn.id === turns[turns.length - 1]?.id && (
+                      <div className="followup-row">
+                        <span className="ev-label">Follow-up:</span>
+                        {['Compare top 2 batters', 'Last over runs', 'Required run rate']
+                          .filter((fq) => fq.toLowerCase() !== turns[turns.length - 2]?.text.toLowerCase())
+                          .map((fq) => (
+                            <button
+                              key={fq}
+                              type="button"
+                              className="chip-btn"
+                              onClick={() => void submitQuestion(fq)}
+                            >
+                              {fq}
+                            </button>
+                          ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )

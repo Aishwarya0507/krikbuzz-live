@@ -1325,3 +1325,83 @@ input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* --- Manhattan Bar Chart, Highlights Banner & Follow-ups --- */
+.manhattan-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.5rem 0.25rem 0.25rem;
+  height: 150px;
+}
+
+.mh-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 28px;
+  height: 100%;
+  gap: 0.2rem;
+}
+
+.mh-val {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.mh-bar-track {
+  flex: 1;
+  width: 18px;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mh-bar {
+  width: 100%;
+  background: var(--accent-teal);
+  border-radius: 4px 4px 0 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2px;
+  transition: height 0.2s ease;
+}
+
+.mh-bar-wicket {
+  background: linear-gradient(180deg, var(--accent-amber) 0%, var(--accent-teal) 100%);
+}
+
+.mh-wkt-dot {
+  font-size: 0.58rem;
+  font-weight: 900;
+  color: var(--bg-navy);
+}
+
+.mh-over {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.summary-banner {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.followup-row {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--border-navy);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+

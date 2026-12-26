@@ -18,11 +18,17 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
   let foursTotal = 0;
   let sixesTotal = 0;
   let extrasTotal = 0;
+  const overTotals = new Map<number, { runs: number; wickets: number }>();
 
   for (const b of inningsBalls) {
     if (b.batterRuns === 4) foursTotal += 1;
     if (b.batterRuns === 6) sixesTotal += 1;
     extrasTotal += b.extrasRuns;
+
+    const ov = overTotals.get(b.over) ?? { runs: 0, wickets: 0 };
+    ov.runs += b.batterRuns + b.extrasRuns;
+    if (b.dismissalType !== 'none') ov.wickets += 1;
+    overTotals.set(b.over, ov);
 
     const bat = batters.get(b.striker) ?? { runs: 0, balls: 0, fours: 0, sixes: 0, out: null };
     if (b.extrasType !== 'wide') bat.balls += 1;
@@ -89,6 +95,42 @@ export function ScorecardTab({ balls, currentInnings, match }: ScorecardTabProps
         <div className="empty-card">No deliveries recorded yet for this innings.</div>
       ) : (
         <>
+          {overTotals.size > 0 && (
+            <section className="panel-card" aria-label="Runs per over chart">
+              <div className="panel-head">
+                <h3>Over-by-Over Runs (Manhattan)</h3>
+                <span className="panel-sub">{overTotals.size} over(s)</span>
+              </div>
+              <div className="manhattan-chart">
+                {(() => {
+                  const entries = [...overTotals.entries()].sort((a, b) => a[0] - b[0]);
+                  const maxRuns = Math.max(12, ...entries.map(([, v]) => v.runs));
+                  return entries.map(([overNum, stat]) => {
+                    const heightPct = Math.max(8, Math.round((stat.runs / maxRuns) * 100));
+                    return (
+                      <div key={overNum} className="mh-col" title={`Over ${overNum}: ${stat.runs} runs, ${stat.wickets} wicket(s)`}>
+                        <span className="mh-val">{stat.runs}</span>
+                        <div className="mh-bar-track">
+                          <div
+                            className={`mh-bar ${stat.wickets > 0 ? 'mh-bar-wicket' : ''}`}
+                            style={{ height: `${heightPct}%` }}
+                          >
+                            {stat.wickets > 0 && (
+                              <span className="mh-wkt-dot" aria-label={`${stat.wickets} wicket`}>
+                                W
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="mh-over">{overNum}</span>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </section>
+          )}
+
           <section className="panel-card">
             <div className="panel-head">
               <h3>Batting</h3>

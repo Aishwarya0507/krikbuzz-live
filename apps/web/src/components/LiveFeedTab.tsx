@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { formatBallChip, type FeedBall, type ReconnectReceipt } from '../lib/streamReducer.js';
+import type { InningsSummaryItem } from './AskTab.js';
 
 interface LiveFeedTabProps {
   balls: FeedBall[];
   currentInnings: number;
   receipt: ReconnectReceipt | null;
+  latestSummary?: InningsSummaryItem | null;
   onDismissReceipt: () => void;
 }
 
@@ -31,8 +33,10 @@ export function LiveFeedTab({
   balls,
   currentInnings,
   receipt,
+  latestSummary,
   onDismissReceipt
 }: LiveFeedTabProps) {
+  const [dismissedSummaryKey, setDismissedSummaryKey] = useState<string | null>(null);
   const inningsBalls = useMemo(
     () => balls.filter((b) => b.innings === currentInnings),
     [balls, currentInnings]
@@ -88,6 +92,29 @@ export function LiveFeedTab({
           </button>
         </div>
       )}
+
+      {latestSummary &&
+        dismissedSummaryKey !== `${latestSummary.roundId}_${latestSummary.innings}` && (
+          <div className="summary-banner" role="region" aria-label="Latest Innings Highlights">
+            <div className="panel-head" style={{ marginBottom: '0.4rem' }}>
+              <strong>Innings {latestSummary.innings} AI Highlights</strong>
+              <button
+                type="button"
+                className="btn-ghost-xs"
+                onClick={() =>
+                  setDismissedSummaryKey(`${latestSummary.roundId}_${latestSummary.innings}`)
+                }
+              >
+                Hide
+              </button>
+            </div>
+            <ul className="highlight-list" style={{ marginTop: 0 }}>
+              {latestSummary.highlights.map((h, i) => (
+                <li key={i}>{h}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
       {overGroups.length === 0 ? (
         <div className="empty-card">Waiting for the first simulated delivery...</div>

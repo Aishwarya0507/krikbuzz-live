@@ -2319,3 +2319,157 @@ select:focus-visible {
     white-space: nowrap;
   }
 }
+
+/* --- Centered Broadcast Hero Layout (India vs Pakistan) --- */
+.team-flag-lg {
+  width: 56px;
+  height: 38px;
+  border-radius: 8px;
+}
+
+.hero-broadcast-inner {
+  position: relative;
+  z-index: 1;
+  padding: 1.25rem 1.75rem 1.35rem;
+}
+
+.hero-top-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.hero-meta-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.hero-venue-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.hero-matchup-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.25rem;
+  margin: 1.5rem 0 1rem;
+  flex-wrap: wrap;
+}
+
+.hero-side {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.hero-side-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.hero-side-text-right {
+  text-align: right;
+}
+
+.hero-team-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.hero-score-big {
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.05;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.hero-overs-inline {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.hero-status-muted {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.hero-vs-center {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.hero-center-rates {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-center-rates strong {
+  color: #ffffff;
+}
+
+.hero-rate-sep {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.hero-bottom-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.8rem 1.75rem;
+  background: rgba(9, 11, 14, 0.86);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hero-seq-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #9ca3af;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .hero-broadcast-inner {
+    padding: 1rem 1rem 1.1rem;
+  }
+
+  .hero-matchup-center {
+    gap: 1rem;
+    margin: 1.1rem 0 0.85rem;
+  }
+
+  .team-flag-lg {
+    width: 44px;
+    height: 30px;
+  }
+
+  .hero-bottom-bar {
+    padding: 0.75rem 1rem;
+  }
+}

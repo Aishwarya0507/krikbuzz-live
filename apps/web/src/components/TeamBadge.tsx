@@ -1,6 +1,6 @@
 interface TeamBadgeProps {
   team: string;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }
 
 function getTeamAbbr(team: string): string {

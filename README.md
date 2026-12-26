@@ -15,6 +15,21 @@
 2. Click **Test Disconnect** -> wait 8s -> click **Reconnect** to verify the **Reconnect receipt**.
 3. Click **Sign In -> Sign Up** to create a fan account and test **Predict & Ranks**, **Fan Chat** (`422` moderation / `429` 5-per-10s limit), and **Ask AI** (evidence + `asOfSeq` + refusals).
 
+## Test Logins & Demo Access
+- **Live Match Viewing (`/` , `/commentary`, `/scorecard`, `/ask`):** Public — no login required.
+- **Fan Account (for Predictions & Fan Chat):** Click **Sign In -> Sign Up** on https://krikbuzz-web-jdrj.onrender.com (any email + password, role is always `fan`).
+- **Admin Role (optional local/ops):** Bootstrapped via `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` in `.env` (never committed).
+
+## Feature Status
+| Feature | Status | Notes |
+| :--- | :--- | :--- |
+| Live Ball Simulator & `/ws` Replay | Implemented | 2s tick, monotonic `seq`, `?since=` recovery |
+| AI Commentary & Innings Highlights | Implemented | Grounded Gemini JSON + fast fallback on `429` |
+| Over Predictions & Leaderboard | Implemented | Exact `10 pts`, adjacent `3 pts`, locks on 1st ball |
+| Live Fan Chat | Implemented | 5 msgs / 10s rate limit + moderation (`422`) |
+| Grounded Ask AI & Voice Ask | Implemented | Cites `asOfSeq` + evidence; refuses career/winner |
+| Offline PWA & Wicket Push Alerts | Implemented | IndexedDB cache + VAPID Web Push |
+
 ## Documentation & Reports
 - [Architecture & Data Model](ARCHITECTURE.md)
 - [Environment Template](.env.example)

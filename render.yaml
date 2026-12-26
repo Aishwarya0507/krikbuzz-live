@@ -36,6 +36,8 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
+      - key: ALLOW_LOCAL_MODERATION_FALLBACK
+        value: "true"
       - key: APP_ORIGIN
         sync: false
       - key: ALLOWED_ORIGINS

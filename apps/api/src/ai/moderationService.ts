@@ -64,8 +64,10 @@ export async function moderateChatMessage(
   }
 
   const primaryModel =
-    process.env.AI_MODERATION_MODEL ?? 'gemini-3.6-flash';
-  const candidateModels = [...new Set([primaryModel, 'gemini-3.5-flash', 'gemini-3.1-flash-lite'])];
+    process.env.AI_MODERATION_MODEL ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash';
+  const candidateModels = [
+    ...new Set([primaryModel, 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'])
+  ];
 
   for (const model of candidateModels) {
     try {
@@ -81,6 +83,10 @@ export async function moderateChatMessage(
     } catch {
       // Try next fallback Gemini model on transient 503 demand spike or 429
     }
+  }
+
+  if (options?.allowLocalFallbackWhenNoProvider) {
+    return evaluateLocalModeration(text);
   }
 
   throw new ModerationUnavailableError();

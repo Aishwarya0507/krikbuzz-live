@@ -39,7 +39,9 @@ export function createChatRouter(
   const windowMs = Number(process.env.CHAT_RATE_WINDOW_MS ?? 10000);
   const allowFallback =
     options?.allowLocalModerationFallback ??
-    (process.env.USE_PGLITE === 'true' || process.env.NODE_ENV === 'development');
+    (process.env.ALLOW_LOCAL_MODERATION_FALLBACK === 'true' ||
+      process.env.USE_PGLITE === 'true' ||
+      process.env.NODE_ENV === 'development');
 
   router.get('/:id/chat', async (req: Request<{ id: string }>, res: Response) => {
     const matchExists = await db.query<{ id: string }>(
